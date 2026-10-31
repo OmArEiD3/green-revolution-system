@@ -135,8 +135,8 @@ class DeliveryMergedMemberSerializer(serializers.ModelSerializer):
     guard_name = serializers.CharField(source='member.guard_name', read_only=True)
     guard_mobile = serializers.CharField(source='member.guard_mobile', read_only=True)
     guard_mobile_2 = serializers.CharField(source='member.guard_mobile_2', read_only=True)
-    latitude = serializers.DecimalField(source='member.latitude', max_digits=10, decimal_places=7, read_only=True)
-    longitude = serializers.DecimalField(source='member.longitude', max_digits=10, decimal_places=7, read_only=True)
+    latitude = serializers.DecimalField(source='member.latitude', max_digits=10, decimal_places=7, read_only=True, allow_null=True)
+    longitude = serializers.DecimalField(source='member.longitude', max_digits=10, decimal_places=7, read_only=True, allow_null=True)
 
     receipt_id = serializers.SerializerMethodField()
     receipt_number = serializers.SerializerMethodField()
@@ -155,7 +155,8 @@ class DeliveryMergedMemberSerializer(serializers.ModelSerializer):
         ]
 
     def _get_receipt(self, obj):
-        receipts_map = self.context.get('receipts_by_member_id')
+        ctx = getattr(self, 'context', None)
+        receipts_map = ctx.get('receipts_by_member_id') if isinstance(ctx, dict) else None
         if receipts_map is not None:
             return receipts_map.get(obj.member_id)
         return Receipt.objects.filter(
@@ -176,12 +177,15 @@ class DeliveryMergedMemberSerializer(serializers.ModelSerializer):
         return obj.custom_receipt_number or ''
 
     def get_receipt_amount(self, obj):
-        r = self._get_receipt(obj)
-        if r and r.receipt_amount:
-            return str(r.receipt_amount)
-        if obj.custom_amount is not None:
-            return str(obj.custom_amount)
-        return '0.00'
+        try:
+            r = self._get_receipt(obj)
+            if r and r.receipt_amount:
+                return str(r.receipt_amount)
+            if obj.custom_amount is not None and str(obj.custom_amount).strip() != '':
+                return str(obj.custom_amount)
+            return '0.00'
+        except Exception:
+            return '0.00'
 
     def get_receipt_status(self, obj):
         r = self._get_receipt(obj)
@@ -198,8 +202,8 @@ class DeliveryStopSerializer(serializers.ModelSerializer):
     guard_name = serializers.CharField(source='member.guard_name', read_only=True)
     guard_mobile = serializers.CharField(source='member.guard_mobile', read_only=True)
     guard_mobile_2 = serializers.CharField(source='member.guard_mobile_2', read_only=True)
-    latitude = serializers.DecimalField(source='member.latitude', max_digits=10, decimal_places=7, read_only=True)
-    longitude = serializers.DecimalField(source='member.longitude', max_digits=10, decimal_places=7, read_only=True)
+    latitude = serializers.DecimalField(source='member.latitude', max_digits=10, decimal_places=7, read_only=True, allow_null=True)
+    longitude = serializers.DecimalField(source='member.longitude', max_digits=10, decimal_places=7, read_only=True, allow_null=True)
     delivered_by_name = serializers.CharField(source='delivered_by.username', read_only=True, default=None)
 
     receipt_id = serializers.SerializerMethodField()
@@ -234,7 +238,8 @@ class DeliveryStopSerializer(serializers.ModelSerializer):
         ]
 
     def _get_receipt(self, obj):
-        receipts_map = self.context.get('receipts_by_member_id')
+        ctx = getattr(self, 'context', None)
+        receipts_map = ctx.get('receipts_by_member_id') if isinstance(ctx, dict) else None
         if receipts_map is not None:
             return receipts_map.get(obj.member_id)
         return Receipt.objects.filter(
@@ -255,49 +260,62 @@ class DeliveryStopSerializer(serializers.ModelSerializer):
         return obj.custom_receipt_number or ''
 
     def get_receipt_amount(self, obj):
-        r = self._get_receipt(obj)
-        if r and r.receipt_amount:
-            return str(r.receipt_amount)
-        if obj.custom_amount is not None:
-            return str(obj.custom_amount)
-        return '0.00'
+        try:
+            r = self._get_receipt(obj)
+            if r and r.receipt_amount:
+                return str(r.receipt_amount)
+            if obj.custom_amount is not None and str(obj.custom_amount).strip() != '':
+                return str(obj.custom_amount)
+            return '0.00'
+        except Exception:
+            return '0.00'
 
     def get_receipt_status(self, obj):
         r = self._get_receipt(obj)
         return r.status if r else None
 
     def get_merged(self, obj):
-        children = list(obj.children.all())
-        serializer = DeliveryMergedMemberSerializer(children, many=True, context=self.context)
-        return serializer.data
+        try:
+            children = list(obj.children.all())
+            serializer = DeliveryMergedMemberSerializer(children, many=True, context=self.context)
+            return serializer.data
+        except Exception:
+            return []
 
     def get_group_members_count(self, obj):
         # Optimized: Zero extra queries by using prefetched children cache in memory
-        return 1 + len(obj.children.all())
+        try:
+            return 1 + len(obj.children.all())
+        except Exception:
+            return 1
 
     def get_group_total_amount(self, obj):
-        primary_r = self._get_receipt(obj)
-        if primary_r and primary_r.receipt_amount:
-            total = Decimal(str(primary_r.receipt_amount))
-        elif obj.custom_amount is not None:
-            total = Decimal(str(obj.custom_amount))
-        else:
-            total = Decimal('0.00')
-
-        children = list(obj.children.all())
-        receipts_map = self.context.get('receipts_by_member_id')
-        for child in children:
-            if receipts_map is not None:
-                cr = receipts_map.get(child.member_id)
+        try:
+            primary_r = self._get_receipt(obj)
+            if primary_r and primary_r.receipt_amount:
+                total = Decimal(str(primary_r.receipt_amount))
+            elif obj.custom_amount is not None and str(obj.custom_amount).strip() != '':
+                total = Decimal(str(obj.custom_amount))
             else:
-                cr = self._get_receipt(child)
+                total = Decimal('0.00')
 
-            if cr and cr.receipt_amount:
-                total += Decimal(str(cr.receipt_amount))
-            elif child.custom_amount is not None:
-                total += Decimal(str(child.custom_amount))
+            children = list(obj.children.all())
+            ctx = getattr(self, 'context', None)
+            receipts_map = ctx.get('receipts_by_member_id') if isinstance(ctx, dict) else None
+            for child in children:
+                if receipts_map is not None:
+                    cr = receipts_map.get(child.member_id)
+                else:
+                    cr = self._get_receipt(child)
 
-        return str(total)
+                if cr and cr.receipt_amount:
+                    total += Decimal(str(cr.receipt_amount))
+                elif child.custom_amount is not None and str(child.custom_amount).strip() != '':
+                    total += Decimal(str(child.custom_amount))
+
+            return str(total)
+        except Exception:
+            return '0.00'
 
 
 class RouteTemplateSerializer(serializers.ModelSerializer):

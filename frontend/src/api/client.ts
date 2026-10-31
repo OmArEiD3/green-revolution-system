@@ -87,8 +87,9 @@ async function fetchAllPages<T>(url: string, params?: Record<string, any>): Prom
   while (true) {
     const res = await api.get(url, { params: { ...params, page } });
     if (!res.data || res.data.results === undefined) {
-      apiCache.set(cacheKey, { data: res.data, expiry: Date.now() + 20000 });
-      return res.data;
+      const plainData = Array.isArray(res.data) ? res.data : [];
+      apiCache.set(cacheKey, { data: plainData, expiry: Date.now() + 20000 });
+      return plainData;
     }
     results = results.concat(res.data.results);
     if (!res.data.next) break;
@@ -320,7 +321,8 @@ export const deliveryApi = {
     flat?: number | boolean;
   }): Promise<DeliveryStop[]> => {
     const res = await api.get('/delivery-stops/', { params });
-    return Array.isArray(res.data) ? res.data : (res.data?.results || []);
+    const data = Array.isArray(res.data) ? res.data : (res.data?.results || []);
+    return Array.isArray(data) ? data : [];
   },
   create: async (data: {
     member: number;

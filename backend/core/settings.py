@@ -36,7 +36,9 @@ DEBUG = env_bool('DJANGO_DEBUG', default=False)
 
 # In production this MUST be set explicitly, e.g.:
 #   DJANGO_ALLOWED_HOSTS=api.example.com,www.example.com
-ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1')
+ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1,testserver')
+if DEBUG and not os.environ.get('DJANGO_ALLOWED_HOSTS'):
+    ALLOWED_HOSTS = ['*']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -115,15 +117,18 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 #   DJANGO_CORS_ALLOWED_ORIGINS=https://app.example.com
 CORS_ALLOWED_ORIGINS = env_list(
     'DJANGO_CORS_ALLOWED_ORIGINS',
-    default='http://localhost:5173,http://127.0.0.1:5173',
+    default='http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000',
 )
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+]
 CORS_ALLOW_CREDENTIALS = True
 
 # Needed by Django's CSRF protection whenever the frontend is served from a
 # different origin than the API (e.g. separate domain/port in production).
 CSRF_TRUSTED_ORIGINS = env_list(
     'DJANGO_CSRF_TRUSTED_ORIGINS',
-    default='http://localhost:5173,http://127.0.0.1:5173',
+    default='http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000',
 )
 
 # Only mark cookies "Secure" once the site is actually served over HTTPS.

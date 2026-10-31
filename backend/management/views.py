@@ -1341,14 +1341,17 @@ def normalize_guard_name(name):
 def get_member_guard_keys(member):
     """Return set of identifiers representing the responsible guard for auto-merging."""
     keys = set()
-    p1 = normalize_guard_phone(member.guard_mobile)
+    if not member:
+        return keys
+    p1 = normalize_guard_phone(getattr(member, 'guard_mobile', None))
     if p1:
         keys.add(f"phone:{p1}")
-    p2 = normalize_guard_phone(member.guard_mobile_2)
+    p2 = normalize_guard_phone(getattr(member, 'guard_mobile_2', None))
     if p2:
         keys.add(f"phone:{p2}")
-    g_name = normalize_guard_name(member.guard_name)
-    if g_name and (member.has_guard or p1 or p2 or len(g_name) >= 3):
+    g_name = normalize_guard_name(getattr(member, 'guard_name', None))
+    has_g = getattr(member, 'has_guard', False)
+    if g_name and (has_g or p1 or p2 or len(g_name) >= 3):
         keys.add(f"name:{g_name}")
     return keys
 
@@ -1382,14 +1385,6 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
 
         flat = self.request.query_params.get('flat')
         if not (flat == '1' or str(flat).lower() == 'true'):
-            orphans = qs.filter(parent__isnull=True, status='PENDING', position__lte=0)
-            if orphans.exists():
-                with transaction.atomic():
-                    max_pos = qs.filter(parent__isnull=True, status='PENDING').aggregate(m=Max('position'))['m'] or 0
-                    for orphan in orphans:
-                        max_pos += 1
-                        orphan.position = max_pos
-                        orphan.save(update_fields=['position'])
             qs = qs.filter(parent__isnull=True)
 
         status_param = self.request.query_params.get('status')
@@ -1429,23 +1424,47 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        year = self.request.query_params.get('year', timezone.now().year)
-        month = self.request.query_params.get('month', timezone.now().month)
+        year = self.request.query_params.get('year')
+        month = self.request.query_params.get('month')
+        if not year or not month:
+            now = timezone.now()
+            year = year or now.year
+            month = month or now.month
         try:
             year = int(year)
             month = int(month)
         except (TypeError, ValueError):
-            year = timezone.now().year
-            month = timezone.now().month
+            now = timezone.now()
+            year = now.year
+            month = now.month
 
         receipts = Receipt.objects.filter(
             practice__year=year,
             practice__month=month,
             practice__is_deleted=False
         ).select_related('practice')
-        receipts_by_member_id = {r.member_id: r for r in receipts}
+        receipts_by_member_id = {r.member_id: r for r in receipts if r.member_id is not None}
         context['receipts_by_member_id'] = receipts_by_member_id
         return context
+
+    def create(self, request, *args, **kwargs):
+        member_id = request.data.get('member')
+        year = request.data.get('year')
+        month = request.data.get('month')
+        if member_id and year and month:
+            try:
+                y = int(year)
+                m = int(month)
+                exists = DeliveryStop.objects.filter(member_id=member_id, year=y, month=m).select_related('member').first()
+                if exists:
+                    m_name = getattr(exists.member, 'full_name', 'العضو')
+                    return Response(
+                        {'error': f'العضو مضاف بالفعل إلى خط السير لهذا الشهر ({m}/{y}) - {m_name}'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            except (TypeError, ValueError):
+                pass
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         with transaction.atomic():
@@ -1933,119 +1952,127 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'])
     def auto_merge_guard(self, request):
-        year = request.data.get('year', timezone.now().year)
-        month = request.data.get('month', timezone.now().month)
-        dry_run = request.data.get('dry_run', True)
-        if isinstance(dry_run, str):
-            dry_run = dry_run.lower() in ('true', '1')
-
         try:
-            year = int(year)
-            month = int(month)
-        except (TypeError, ValueError):
-            return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+            year = request.data.get('year', timezone.now().year)
+            month = request.data.get('month', timezone.now().month)
+            dry_run = request.data.get('dry_run', True)
+            if isinstance(dry_run, str):
+                dry_run = dry_run.lower() in ('true', '1')
 
-        stops = DeliveryStop.objects.filter(
-            year=year, month=month, status='PENDING'
-        ).select_related('member')
+            try:
+                year = int(year)
+                month = int(month)
+            except (TypeError, ValueError):
+                return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        stop_list = list(stops)
-        key_to_stops = {}
-        for s in stop_list:
-            keys = get_member_guard_keys(s.member)
-            for k in keys:
-                key_to_stops.setdefault(k, set()).add(s.id)
+            stops = DeliveryStop.objects.filter(
+                year=year, month=month, status='PENDING'
+            ).select_related('member')
 
-        # Merge connected sets of stop IDs
-        stop_by_id = {s.id: s for s in stop_list}
-        visited_stop_ids = set()
-        merged_groups = []
+            stop_list = list(stops)
+            key_to_stops = {}
+            for s in stop_list:
+                keys = get_member_guard_keys(s.member)
+                for k in keys:
+                    key_to_stops.setdefault(k, set()).add(s.id)
 
-        for s in stop_list:
-            if s.id in visited_stop_ids:
-                continue
-            s_keys = get_member_guard_keys(s.member)
-            if not s_keys:
-                continue
+            # Merge connected sets of stop IDs
+            stop_by_id = {s.id: s for s in stop_list}
+            visited_stop_ids = set()
+            merged_groups = []
 
-            # BFS to find all connected stops
-            component_ids = set()
-            queue = [s.id]
-            visited_in_comp = {s.id}
+            for s in stop_list:
+                if s.id in visited_stop_ids:
+                    continue
+                s_keys = get_member_guard_keys(s.member)
+                if not s_keys:
+                    continue
 
-            while queue:
-                curr_id = queue.pop(0)
-                component_ids.add(curr_id)
-                curr_stop = stop_by_id[curr_id]
-                for k in get_member_guard_keys(curr_stop.member):
-                    for neighbor_id in key_to_stops.get(k, ()):
-                        if neighbor_id not in visited_in_comp:
-                            visited_in_comp.add(neighbor_id)
-                            queue.append(neighbor_id)
+                # BFS to find all connected stops
+                component_ids = set()
+                queue = [s.id]
+                visited_in_comp = {s.id}
 
-            visited_stop_ids.update(component_ids)
-            if len(component_ids) > 1:
-                group_stops = [stop_by_id[sid] for sid in component_ids]
-                merged_groups.append(group_stops)
+                while queue:
+                    curr_id = queue.pop(0)
+                    component_ids.add(curr_id)
+                    curr_stop = stop_by_id[curr_id]
+                    for k in get_member_guard_keys(curr_stop.member):
+                        for neighbor_id in key_to_stops.get(k, ()):
+                            if neighbor_id not in visited_in_comp:
+                                visited_in_comp.add(neighbor_id)
+                                queue.append(neighbor_id)
 
-        preview = []
-        for group in merged_groups:
-            sorted_group = sorted(group, key=lambda x: (x.position if x.position > 0 else 999999, x.id))
-            primary = sorted_group[0]
-            others = sorted_group[1:]
+                visited_stop_ids.update(component_ids)
+                if len(component_ids) > 1:
+                    group_stops = [stop_by_id[sid] for sid in component_ids]
+                    merged_groups.append(group_stops)
 
-            g_phone = primary.member.guard_mobile or primary.member.guard_mobile_2 or (others[0].member.guard_mobile if others else '')
-            g_name = primary.member.guard_name or (others[0].member.guard_name if others else 'مسجل')
+            def get_stop_order(x):
+                pos = getattr(x, 'position', None)
+                return (pos if (pos is not None and pos > 0) else 999999, x.id)
 
-            preview.append({
-                'guard_mobile': g_phone,
-                'guard_name': g_name,
-                'primary': {
-                    'id': primary.id,
-                    'member_name': primary.member.full_name,
-                    'street_number': primary.member.street_number,
-                    'position': primary.position
-                },
-                'members': [
-                    {
-                        'id': o.id,
-                        'member_name': o.member.full_name,
-                        'street_number': o.member.street_number
-                    }
-                    for o in others
-                ]
-            })
-
-        if dry_run:
-            return Response({
-                'dry_run': True,
-                'groups_count': len(preview),
-                'members_count': sum(len(g['members']) + 1 for g in preview),
-                'groups': preview
-            })
-
-        with transaction.atomic():
+            preview = []
             for group in merged_groups:
-                sorted_group = sorted(group, key=lambda x: (x.position if x.position > 0 else 999999, x.id))
+                sorted_group = sorted(group, key=get_stop_order)
                 primary = sorted_group[0]
-                if primary.parent_id is not None:
-                    primary.parent = None
-                    primary.save(update_fields=['parent'])
-
                 others = sorted_group[1:]
-                for o in others:
-                    o.children.update(parent=primary, position=0)
-                    o.parent = primary
-                    o.position = 0
-                    o.save()
-            renumber_pending_stops(year, month)
 
-        return Response({
-            'dry_run': False,
-            'merged_groups_count': len(preview),
-            'merged_members_count': sum(len(g['members']) + 1 for g in preview),
-            'message': f'تم دمج {len(preview)} مجموعة بنجاح'
-        })
+                g_phone = getattr(primary.member, 'guard_mobile', '') or getattr(primary.member, 'guard_mobile_2', '') or (others[0].member.guard_mobile if others else '')
+                g_name = getattr(primary.member, 'guard_name', '') or (others[0].member.guard_name if others else 'مسجل')
+
+                preview.append({
+                    'guard_mobile': g_phone or '',
+                    'guard_name': g_name or 'مسجل',
+                    'primary': {
+                        'id': primary.id,
+                        'member_name': getattr(primary.member, 'full_name', ''),
+                        'street_number': getattr(primary.member, 'street_number', 0),
+                        'position': primary.position or 0
+                    },
+                    'members': [
+                        {
+                            'id': o.id,
+                            'member_name': getattr(o.member, 'full_name', ''),
+                            'street_number': getattr(o.member, 'street_number', 0)
+                        }
+                        for o in others
+                    ]
+                })
+
+            if dry_run:
+                return Response({
+                    'dry_run': True,
+                    'groups_count': len(preview),
+                    'members_count': sum(len(g['members']) + 1 for g in preview),
+                    'groups': preview
+                })
+
+            with transaction.atomic():
+                for group in merged_groups:
+                    sorted_group = sorted(group, key=get_stop_order)
+                    primary = sorted_group[0]
+                    if primary.parent_id is not None:
+                        primary.parent = None
+                        primary.save(update_fields=['parent'])
+
+                    others = sorted_group[1:]
+                    for o in others:
+                        o.children.update(parent=primary, position=0)
+                        o.parent = primary
+                        o.position = 0
+                        o.save()
+                renumber_pending_stops(year, month)
+
+            return Response({
+                'dry_run': False,
+                'merged_groups_count': len(preview),
+                'merged_members_count': sum(len(g['members']) + 1 for g in preview),
+                'message': f'تم دمج {len(preview)} مجموعة بنجاح'
+            })
+        except Exception as e:
+            return Response({'error': f'فشل الدمج التلقائي: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
 
     @action(detail=False, methods=['get'])
     def templates(self, request):

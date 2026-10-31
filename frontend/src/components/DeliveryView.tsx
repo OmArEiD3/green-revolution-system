@@ -15,6 +15,43 @@ interface DeliveryViewProps {
   onSelectMember?: (memberId: number) => void;
 }
 
+const getApiErrorMessage = (err: any, fallback: string): string => {
+  if (!err) return fallback;
+  const data = err?.response?.data;
+  if (!data) {
+    if (err.message) return `${fallback}: ${err.message}`;
+    return fallback;
+  }
+  if (typeof data === 'string') {
+    if (data.trim().startsWith('<')) {
+      return `${fallback} (خطأ في الخادم ${err?.response?.status || 500})`;
+    }
+    return data;
+  }
+  if (typeof data === 'object') {
+    if (data.error && typeof data.error === 'string') return data.error;
+    if (data.detail && typeof data.detail === 'string') return data.detail;
+    if (data.message && typeof data.message === 'string') return data.message;
+    if (Array.isArray(data.non_field_errors) && data.non_field_errors.length > 0) {
+      const nfe = data.non_field_errors[0];
+      if (typeof nfe === 'string' && (nfe.includes('unique') || nfe.includes('already exists'))) {
+        return 'هذا العضو مضاف بالفعل في خط السير لهذا الشهر';
+      }
+      return String(nfe);
+    }
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      if (Array.isArray(val) && val.length > 0) {
+        return `${key}: ${val[0]}`;
+      }
+      if (typeof val === 'string') {
+        return `${key}: ${val}`;
+      }
+    }
+  }
+  return fallback;
+};
+
 export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelectMember }) => {
   // Navigation tabs
   const [activeSubTab, setActiveSubTab] = useState<'pending' | 'delivered'>('pending');
@@ -117,10 +154,10 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
         street: streetFilter || undefined,
         member_type: typeFilter !== 'ALL' ? typeFilter : undefined,
       });
-      setStops(data);
+      setStops(Array.isArray(data) ? data : []);
     } catch (err: any) {
-      console.error(err);
-      setError(err?.response?.data?.error || 'فشل في تحميل خط السير');
+      console.error('Failed to load delivery route stops:', err);
+      setError(getApiErrorMessage(err, 'فشل في تحميل خط السير'));
     } finally {
       setLoading(false);
     }
@@ -249,7 +286,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم تسجيل التسليم بنجاح');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت عملية التسليم');
+      alert(getApiErrorMessage(err, 'فشلت عملية التسليم'));
     } finally {
       setActionLoading(false);
     }
@@ -263,7 +300,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم التراجع عن التسليم وإعادة العضو لآخر خط السير');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت عملية التراجع');
+      alert(getApiErrorMessage(err, 'فشلت عملية التراجع'));
     } finally {
       setActionLoading(false);
     }
@@ -277,7 +314,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       await deliveryApi.move(id, { to: direction });
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت عملية التحريك');
+      alert(getApiErrorMessage(err, 'فشلت عملية التحريك'));
     } finally {
       setActionLoading(false);
     }
@@ -297,7 +334,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       setCustomPositionValue('');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل تغيير الموضع');
+      alert(getApiErrorMessage(err, 'فشل تغيير الموضع'));
     } finally {
       setActionLoading(false);
     }
@@ -358,7 +395,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تمت إزالة العضو من خط السير بنجاح');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت إزالة العضو');
+      alert(getApiErrorMessage(err, 'فشلت إزالة العضو'));
     } finally {
       setActionLoading(false);
     }
@@ -372,7 +409,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم فصل العضو وإعادته لخط السير بعد الرئيسي مباشرة');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل فصل العضو');
+      alert(getApiErrorMessage(err, 'فشل فصل العضو'));
     } finally {
       setActionLoading(false);
     }
@@ -386,7 +423,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم تعيين العضو كرئيسي للمجموعة بنجاح');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل تغيير العضو الرئيسي');
+      alert(getApiErrorMessage(err, 'فشل تغيير العضو الرئيسي'));
     } finally {
       setActionLoading(false);
     }
@@ -408,7 +445,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast(res.message);
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت التعبئة التلقائية');
+      alert(getApiErrorMessage(err, 'فشلت التعبئة التلقائية'));
     } finally {
       setActionLoading(false);
     }
@@ -440,8 +477,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast(`تمت إضافة العضو "${memberName}" إلى خط السير بنجاح${guardNotice}`);
       loadStops();
     } catch (err: any) {
-      const msg = err?.response?.data?.member || err?.response?.data?.error || 'فشلت إضافة العضو';
-      alert(Array.isArray(msg) ? msg[0] : msg);
+      alert(getApiErrorMessage(err, 'فشلت إضافة العضو'));
     } finally {
       setActionLoading(false);
     }
@@ -460,7 +496,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم حفظ بيانات الإيصال/المبلغ للمحطة');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل حفظ المبلغ');
+      alert(getApiErrorMessage(err, 'فشل حفظ المبلغ'));
     } finally {
       setActionLoading(false);
     }
@@ -474,7 +510,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       const res = await deliveryApi.autoMergeGuard({ year, month, dry_run: true });
       setAutoMergePreview(res.groups || []);
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشلت معاينة الدمج التلقائي');
+      alert(getApiErrorMessage(err, 'فشلت معاينة الدمج التلقائي'));
       setIsAutoMergeOpen(false);
     } finally {
       setAutoMergeLoading(false);
@@ -489,7 +525,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast(res.message || 'تم دمج المجموعات بنجاح');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل تنفيذ الدمج');
+      alert(getApiErrorMessage(err, 'فشل تنفيذ الدمج'));
     } finally {
       setActionLoading(false);
     }
@@ -511,7 +547,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       showToast('تم دمج الأعضاء المحددين بنجاح');
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل دمج الأعضاء');
+      alert(getApiErrorMessage(err, 'فشل دمج الأعضاء'));
     } finally {
       setActionLoading(false);
     }
@@ -532,7 +568,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       setTemplateDesc('');
       showToast('تم حفظ خط السير الحالي كقالب قياسي بنجاح');
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل حفظ خط السير');
+      alert(getApiErrorMessage(err, 'فشل حفظ خط السير'));
     } finally {
       setActionLoading(false);
     }
@@ -565,7 +601,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       setIsApplyTemplateOpen(false);
       loadStops();
     } catch (err: any) {
-      alert(err?.response?.data?.error || 'فشل تطبيق خط السير');
+      alert(getApiErrorMessage(err, 'فشل تطبيق خط السير'));
     } finally {
       setActionLoading(false);
     }
@@ -596,9 +632,19 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold px-4 py-3 rounded-2xl">
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-          <span>{error}</span>
+        <div className="flex items-center justify-between gap-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold px-4 py-3 rounded-2xl animate-in fade-in duration-200 shadow-sm">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{error}</span>
+          </div>
+          <button
+            onClick={() => loadStops()}
+            disabled={loading}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            <RotateCcw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>إعادة المحاولة</span>
+          </button>
         </div>
       )}
 
