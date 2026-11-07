@@ -157,8 +157,8 @@ class DeliveryMergedMemberSerializer(serializers.ModelSerializer):
     def _get_receipt(self, obj):
         ctx = getattr(self, 'context', None)
         receipts_map = ctx.get('receipts_by_member_id') if isinstance(ctx, dict) else None
-        if receipts_map is not None:
-            return receipts_map.get(obj.member_id)
+        if receipts_map is not None and obj.member_id in receipts_map:
+            return receipts_map[obj.member_id]
         return Receipt.objects.filter(
             member_id=obj.member_id,
             practice__year=obj.year,
@@ -240,8 +240,8 @@ class DeliveryStopSerializer(serializers.ModelSerializer):
     def _get_receipt(self, obj):
         ctx = getattr(self, 'context', None)
         receipts_map = ctx.get('receipts_by_member_id') if isinstance(ctx, dict) else None
-        if receipts_map is not None:
-            return receipts_map.get(obj.member_id)
+        if receipts_map is not None and obj.member_id in receipts_map:
+            return receipts_map[obj.member_id]
         return Receipt.objects.filter(
             member_id=obj.member_id,
             practice__year=obj.year,

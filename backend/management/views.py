@@ -1356,12 +1356,26 @@ def get_member_guard_keys(member):
     return keys
 
 
+def ensure_delivery_tables_exist():
+    """Ensure DeliveryStop and RouteTemplate tables exist, running migrate automatically if needed."""
+    try:
+        from django.db import connection
+        tables = connection.introspection.table_names()
+        if 'management_deliverystop' not in tables or 'management_routetemplate' not in tables:
+            from django.core.management import call_command
+            call_command('migrate', interactive=False)
+    except Exception as _e:
+        import logging
+        logging.getLogger('django').warning(f"Could not auto-check/apply delivery migrations: {_e}")
+
+
 class DeliveryStopViewSet(viewsets.ModelViewSet):
     serializer_class = DeliveryStopSerializer
     permission_classes = [IsAuthenticated]
     pagination_class = None
 
     def get_queryset(self):
+        ensure_delivery_tables_exist()
         if self.action != 'list':
             return DeliveryStop.objects.all().select_related('member', 'delivered_by').prefetch_related(
                 Prefetch('children', queryset=DeliveryStop.objects.select_related('member').order_by('id'))
@@ -1422,10 +1436,23 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
             Prefetch('children', queryset=DeliveryStop.objects.select_related('member').order_by('id'))
         ).order_by('position', 'id')
 
+    def list(self, request, *args, **kwargs):
+        try:
+            ensure_delivery_tables_exist()
+            return super().list(request, *args, **kwargs)
+        except Exception as e:
+            import traceback, logging
+            logging.getLogger('django').error(f"Error in DeliveryStop list: {e}\n{traceback.format_exc()}")
+            return Response(
+                {'error': f"فشل في تحميل خط السير: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        year = self.request.query_params.get('year')
-        month = self.request.query_params.get('month')
+        data = getattr(self.request, 'data', {}) if hasattr(self.request, 'data') else {}
+        year = self.request.query_params.get('year') or (data.get('year') if isinstance(data, dict) else None)
+        month = self.request.query_params.get('month') or (data.get('month') if isinstance(data, dict) else None)
         if not year or not month:
             now = timezone.now()
             year = year or now.year
@@ -1448,23 +1475,32 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
         return context
 
     def create(self, request, *args, **kwargs):
-        member_id = request.data.get('member')
-        year = request.data.get('year')
-        month = request.data.get('month')
-        if member_id and year and month:
-            try:
-                y = int(year)
-                m = int(month)
-                exists = DeliveryStop.objects.filter(member_id=member_id, year=y, month=m).select_related('member').first()
-                if exists:
-                    m_name = getattr(exists.member, 'full_name', 'العضو')
-                    return Response(
-                        {'error': f'العضو مضاف بالفعل إلى خط السير لهذا الشهر ({m}/{y}) - {m_name}'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
-            except (TypeError, ValueError):
-                pass
-        return super().create(request, *args, **kwargs)
+        try:
+            ensure_delivery_tables_exist()
+            member_id = request.data.get('member')
+            year = request.data.get('year')
+            month = request.data.get('month')
+            if member_id and year and month:
+                try:
+                    y = int(year)
+                    m = int(month)
+                    exists = DeliveryStop.objects.filter(member_id=member_id, year=y, month=m).select_related('member').first()
+                    if exists:
+                        m_name = getattr(exists.member, 'full_name', 'العضو')
+                        return Response(
+                            {'error': f'العضو مضاف بالفعل إلى خط السير لهذا الشهر ({m}/{y}) - {m_name}'},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+                except (TypeError, ValueError):
+                    pass
+            return super().create(request, *args, **kwargs)
+        except Exception as e:
+            import traceback, logging
+            logging.getLogger('django').error(f"Error in DeliveryStop create: {e}\n{traceback.format_exc()}")
+            return Response(
+                {'error': f"فشلت إضافة العضو لخط السير: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     def perform_create(self, serializer):
         with transaction.atomic():
@@ -1530,110 +1566,131 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['post'])
     def bulk_add(self, request):
-        year = request.data.get('year', timezone.now().year)
-        month = request.data.get('month', timezone.now().month)
-        source = request.data.get('source', 'receipts')
-        street = request.data.get('street')
-        member_type = request.data.get('member_type')
-
         try:
-            year = int(year)
-            month = int(month)
-        except (TypeError, ValueError):
-            return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+            ensure_delivery_tables_exist()
+            year = request.data.get('year', timezone.now().year)
+            month = request.data.get('month', timezone.now().month)
+            source = request.data.get('source', 'receipts')
+            street = request.data.get('street')
+            member_type = request.data.get('member_type')
 
-        existing_member_ids = set(
-            DeliveryStop.objects.filter(year=year, month=month).values_list('member_id', flat=True)
-        )
+            try:
+                year = int(year)
+                month = int(month)
+            except (TypeError, ValueError):
+                return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if source == 'receipts':
-            member_qs = Member.objects.filter(
-                is_active=True,
-                is_deleted=False,
-                receipts__practice__year=year,
-                receipts__practice__month=month,
-                receipts__practice__is_deleted=False,
-                receipts__status__in=['NOT_RECEIVED', 'RECEIVED']
+            existing_member_ids = set(
+                DeliveryStop.objects.filter(year=year, month=month).values_list('member_id', flat=True)
             )
-        elif source == 'all':
-            member_qs = Member.objects.filter(is_active=True, is_deleted=False)
-        else:
-            return Response({'error': 'مصدر التعبئة غير صالح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if street:
-            member_qs = member_qs.filter(street_number=street)
-        if member_type in ('RESIDENTIAL', 'COMMERCIAL'):
-            member_qs = member_qs.filter(member_type=member_type)
+            if source == 'receipts':
+                member_qs = Member.objects.filter(
+                    is_active=True,
+                    is_deleted=False,
+                    receipts__practice__year=year,
+                    receipts__practice__month=month,
+                    receipts__practice__is_deleted=False,
+                    receipts__status__in=['NOT_RECEIVED', 'RECEIVED']
+                )
+            elif source == 'all':
+                member_qs = Member.objects.filter(is_active=True, is_deleted=False)
+            else:
+                return Response({'error': 'مصدر التعبئة غير صالح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        member_qs = member_qs.exclude(id__in=existing_member_ids).distinct().order_by('street_number', 'full_name')
-        members = list(member_qs)
+            if street:
+                member_qs = member_qs.filter(street_number=street)
+            if member_type in ('RESIDENTIAL', 'COMMERCIAL'):
+                member_qs = member_qs.filter(member_type=member_type)
 
-        if not members:
-            return Response({'added_count': 0, 'message': 'لم يتم العثور على أعضاء جدد لإضافتهم'}, status=status.HTTP_200_OK)
+            member_qs = member_qs.exclude(id__in=existing_member_ids).distinct().order_by('street_number', 'full_name')
 
-        auto_merge_guards = request.data.get('auto_merge_guards', False)
-        if isinstance(auto_merge_guards, str):
-            auto_merge_guards = auto_merge_guards.lower() in ('true', '1')
+            # Deduplicate by ID to guarantee UNIQUE constraint safety
+            seen_ids = set(existing_member_ids)
+            members = []
+            for m in member_qs:
+                if m.id not in seen_ids:
+                    seen_ids.add(m.id)
+                    members.append(m)
 
-        with transaction.atomic():
-            max_pos = DeliveryStop.objects.filter(
-                year=year, month=month, status='PENDING', parent__isnull=True
-            ).aggregate(m=Max('position'))['m'] or 0
+            if not members:
+                return Response({'added_count': 0, 'message': 'لم يتم العثور على أعضاء جدد لإضافتهم'}, status=status.HTTP_200_OK)
 
-            # Preload existing stops for the month to match existing guard groups if requested
-            existing_stops = DeliveryStop.objects.filter(
-                year=year, month=month, status='PENDING'
-            ).select_related('member', 'parent')
+            auto_merge_guards = request.data.get('auto_merge_guards', False)
+            if isinstance(auto_merge_guards, str):
+                auto_merge_guards = auto_merge_guards.lower() in ('true', '1')
 
-            guard_to_primary = {}
-            if auto_merge_guards:
-                for s in existing_stops:
-                    prim = s.parent if s.parent_id else s
-                    for k in get_member_guard_keys(s.member):
-                        guard_to_primary[k] = prim
+            with transaction.atomic():
+                max_pos = DeliveryStop.objects.filter(
+                    year=year, month=month, status='PENDING', parent__isnull=True
+                ).aggregate(m=Max('position'))['m'] or 0
 
-            new_stops = []
-            for m in members:
-                m_keys = get_member_guard_keys(m)
-                matched_prim = None
+                existing_stops = DeliveryStop.objects.filter(
+                    year=year, month=month, status='PENDING'
+                ).select_related('member', 'parent')
+
+                guard_to_primary = {}
                 if auto_merge_guards:
-                    for k in m_keys:
-                        if k in guard_to_primary:
-                            matched_prim = guard_to_primary[k]
-                            break
+                    for s in existing_stops:
+                        prim = s.parent if s.parent_id else s
+                        for k in get_member_guard_keys(s.member):
+                            guard_to_primary[k] = prim
 
-                if matched_prim:
-                    new_stop = DeliveryStop.objects.create(
-                        member=m,
-                        year=year,
-                        month=month,
-                        position=0,
-                        status='PENDING',
-                        parent=matched_prim
-                    )
-                    for k in m_keys:
-                        guard_to_primary[k] = matched_prim
-                    new_stops.append(new_stop)
-                else:
-                    max_pos += 1
-                    new_stop = DeliveryStop.objects.create(
-                        member=m,
-                        year=year,
-                        month=month,
-                        position=max_pos,
-                        status='PENDING'
-                    )
+                new_stops = []
+                for m in members:
+                    m_keys = get_member_guard_keys(m)
+                    matched_prim = None
                     if auto_merge_guards:
                         for k in m_keys:
-                            guard_to_primary[k] = new_stop
-                    new_stops.append(new_stop)
+                            if k in guard_to_primary:
+                                matched_prim = guard_to_primary[k]
+                                break
 
-            renumber_pending_stops(year, month)
+                    if matched_prim:
+                        new_stop, created = DeliveryStop.objects.get_or_create(
+                            member=m,
+                            year=year,
+                            month=month,
+                            defaults={
+                                'position': 0,
+                                'status': 'PENDING',
+                                'parent': matched_prim
+                            }
+                        )
+                        for k in m_keys:
+                            guard_to_primary[k] = matched_prim
+                        if created:
+                            new_stops.append(new_stop)
+                    else:
+                        max_pos += 1
+                        new_stop, created = DeliveryStop.objects.get_or_create(
+                            member=m,
+                            year=year,
+                            month=month,
+                            defaults={
+                                'position': max_pos,
+                                'status': 'PENDING'
+                            }
+                        )
+                        if auto_merge_guards:
+                            for k in m_keys:
+                                guard_to_primary[k] = new_stop
+                        if created:
+                            new_stops.append(new_stop)
 
-        return Response({
-            'added_count': len(new_stops),
-            'message': f'تمت إضافة {len(new_stops)} عضو إلى خط السير بنجاح'
-        }, status=status.HTTP_201_CREATED)
+                renumber_pending_stops(year, month)
+
+            return Response({
+                'added_count': len(new_stops),
+                'message': f'تمت إضافة {len(new_stops)} عضو إلى خط السير بنجاح'
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            import traceback, logging
+            logging.getLogger('django').error(f"Error in bulk_add: {e}\n{traceback.format_exc()}")
+            return Response(
+                {'error': f"فشلت التعبئة التلقائية: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
     @action(detail=False, methods=['post'])
     def reorder(self, request):
@@ -2077,149 +2134,161 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['get'])
     def templates(self, request):
         """List all saved route templates."""
-        templates = RouteTemplate.objects.all().order_by('-updated_at')
-        serializer = RouteTemplateSerializer(templates, many=True)
-        return Response(serializer.data)
+        try:
+            ensure_delivery_tables_exist()
+            templates = RouteTemplate.objects.all().order_by('-updated_at')
+            serializer = RouteTemplateSerializer(templates, many=True)
+            return Response(serializer.data)
+        except Exception as e:
+            return Response({'error': f"فشل في جلب القوالب: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=['post'])
     def save_template(self, request):
         """Save current active route ordering and hierarchy as a reusable template."""
-        year = request.data.get('year', timezone.now().year)
-        month = request.data.get('month', timezone.now().month)
-        name = request.data.get('name', '').strip()
-        description = request.data.get('description', '').strip()
-
         try:
-            year = int(year)
-            month = int(month)
-        except (TypeError, ValueError):
-            return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+            ensure_delivery_tables_exist()
+            year = request.data.get('year', timezone.now().year)
+            month = request.data.get('month', timezone.now().month)
+            name = request.data.get('name', '').strip()
+            description = request.data.get('description', '').strip()
 
-        if not name:
-            name = f"خط سير {month}/{year} المحفوظ"
+            try:
+                year = int(year)
+                month = int(month)
+            except (TypeError, ValueError):
+                return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        stops = DeliveryStop.objects.filter(
-            year=year, month=month, parent__isnull=True
-        ).select_related('member').prefetch_related('children__member').order_by('position', 'id')
+            if not name:
+                name = f"خط سير {month}/{year} المحفوظ"
 
-        if not stops.exists():
-            return Response({'error': 'لا توجد محطات في خط سير هذا الشهر لحفظها كقالب'}, status=status.HTTP_400_BAD_REQUEST)
+            stops = DeliveryStop.objects.filter(
+                year=year, month=month, parent__isnull=True
+            ).select_related('member').prefetch_related('children__member').order_by('position', 'id')
 
-        stops_data = []
-        for s in stops:
-            children_member_ids = list(s.children.values_list('member_id', flat=True))
-            stops_data.append({
-                'member_id': s.member_id,
-                'member_name': s.member.full_name,
-                'street_number': s.member.street_number,
-                'position': s.position,
-                'children_member_ids': children_member_ids
-            })
+            if not stops.exists():
+                return Response({'error': 'لا توجد محطات في خط سير هذا الشهر لحفظها كقالب'}, status=status.HTTP_400_BAD_REQUEST)
 
-        template = RouteTemplate.objects.create(
-            name=name,
-            description=description,
-            stops_data=stops_data
-        )
-        return Response(RouteTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
+            stops_data = []
+            for s in stops:
+                children_member_ids = list(s.children.values_list('member_id', flat=True))
+                stops_data.append({
+                    'member_id': s.member_id,
+                    'member_name': s.member.full_name,
+                    'street_number': s.member.street_number,
+                    'position': s.position,
+                    'children_member_ids': children_member_ids
+                })
+
+            template = RouteTemplate.objects.create(
+                name=name,
+                description=description,
+                stops_data=stops_data
+            )
+            return Response(RouteTemplateSerializer(template).data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            return Response({'error': f"فشل حفظ القالب: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=['post'])
     def apply_template(self, request):
         """Apply a saved template or copy order and groups from previous month."""
-        target_year = request.data.get('year', timezone.now().year)
-        target_month = request.data.get('month', timezone.now().month)
-        template_id = request.data.get('template_id')
-        source_year = request.data.get('source_year')
-        source_month = request.data.get('source_month')
-
         try:
-            target_year = int(target_year)
-            target_month = int(target_month)
-        except (TypeError, ValueError):
-            return Response({'error': 'السنة أو الشهر المستهدف غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+            ensure_delivery_tables_exist()
+            target_year = request.data.get('year', timezone.now().year)
+            target_month = request.data.get('month', timezone.now().month)
+            template_id = request.data.get('template_id')
+            source_year = request.data.get('source_year')
+            source_month = request.data.get('source_month')
 
-        stops_data = None
-        source_label = ""
-        if template_id:
-            tpl = get_object_or_404(RouteTemplate, id=template_id)
-            stops_data = tpl.stops_data
-            source_label = f"قالب \"{tpl.name}\""
-        elif source_year and source_month:
             try:
-                source_year = int(source_year)
-                source_month = int(source_month)
+                target_year = int(target_year)
+                target_month = int(target_month)
             except (TypeError, ValueError):
-                return Response({'error': 'الشهر أو السنة المصدر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
-            source_stops = DeliveryStop.objects.filter(
-                year=source_year, month=source_month, parent__isnull=True
-            ).prefetch_related('children').order_by('position', 'id')
-            stops_data = []
-            for s in source_stops:
-                stops_data.append({
-                    'member_id': s.member_id,
-                    'position': s.position,
-                    'children_member_ids': list(s.children.values_list('member_id', flat=True))
-                })
-            source_label = f"ترتيب شهر {source_month}/{source_year}"
-        else:
-            return Response({'error': 'يجب تحديد معرف القالب أو الشهر المصدر'}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({'error': 'السنة أو الشهر المستهدف غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not stops_data:
-            return Response({'error': 'خط السير المصدر فارغ، لا توجد محطات لتطبيقها'}, status=status.HTTP_400_BAD_REQUEST)
+            stops_data = None
+            source_label = ""
+            if template_id:
+                tpl = get_object_or_404(RouteTemplate, id=template_id)
+                stops_data = tpl.stops_data
+                source_label = f"قالب \"{tpl.name}\""
+            elif source_year and source_month:
+                try:
+                    source_year = int(source_year)
+                    source_month = int(source_month)
+                except (TypeError, ValueError):
+                    return Response({'error': 'الشهر أو السنة المصدر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+                source_stops = DeliveryStop.objects.filter(
+                    year=source_year, month=source_month, parent__isnull=True
+                ).prefetch_related('children').order_by('position', 'id')
+                stops_data = []
+                for s in source_stops:
+                    stops_data.append({
+                        'member_id': s.member_id,
+                        'position': s.position,
+                        'children_member_ids': list(s.children.values_list('member_id', flat=True))
+                    })
+                source_label = f"ترتيب شهر {source_month}/{source_year}"
+            else:
+                return Response({'error': 'يجب تحديد معرف القالب أو الشهر المصدر'}, status=status.HTTP_400_BAD_REQUEST)
 
-        with transaction.atomic():
-            applied_count = 0
-            existing_stops = {
-                s.member_id: s for s in DeliveryStop.objects.filter(year=target_year, month=target_month)
-            }
+            if not stops_data:
+                return Response({'error': 'خط السير المصدر فارغ، لا توجد محطات لتطبيقها'}, status=status.HTTP_400_BAD_REQUEST)
 
-            for idx, item in enumerate(stops_data, start=1):
-                m_id = item['member_id']
-                if not Member.objects.filter(id=m_id, is_active=True, is_deleted=False).exists():
-                    continue
+            with transaction.atomic():
+                applied_count = 0
+                existing_stops = {
+                    s.member_id: s for s in DeliveryStop.objects.filter(year=target_year, month=target_month)
+                }
 
-                primary_stop = existing_stops.get(m_id)
-                if not primary_stop:
-                    primary_stop = DeliveryStop.objects.create(
-                        member_id=m_id,
-                        year=target_year,
-                        month=target_month,
-                        position=idx,
-                        status='PENDING'
-                    )
-                    existing_stops[m_id] = primary_stop
-                else:
-                    primary_stop.position = idx
-                    primary_stop.parent = None
-                    primary_stop.save(update_fields=['position', 'parent'])
-                applied_count += 1
-
-                for child_m_id in item.get('children_member_ids', []):
-                    if not Member.objects.filter(id=child_m_id, is_active=True, is_deleted=False).exists():
+                for idx, item in enumerate(stops_data, start=1):
+                    m_id = item['member_id']
+                    if not Member.objects.filter(id=m_id, is_active=True, is_deleted=False).exists():
                         continue
-                    child_stop = existing_stops.get(child_m_id)
-                    if not child_stop:
-                        child_stop = DeliveryStop.objects.create(
-                            member_id=child_m_id,
+
+                    primary_stop = existing_stops.get(m_id)
+                    if not primary_stop:
+                        primary_stop = DeliveryStop.objects.create(
+                            member_id=m_id,
                             year=target_year,
                             month=target_month,
-                            position=0,
-                            parent=primary_stop,
+                            position=idx,
                             status='PENDING'
                         )
-                        existing_stops[child_m_id] = child_stop
+                        existing_stops[m_id] = primary_stop
                     else:
-                        child_stop.parent = primary_stop
-                        child_stop.position = 0
-                        child_stop.save(update_fields=['parent', 'position'])
+                        primary_stop.position = idx
+                        primary_stop.parent = None
+                        primary_stop.save(update_fields=['position', 'parent'])
+                    applied_count += 1
 
-            renumber_pending_stops(target_year, target_month)
+                    for child_m_id in item.get('children_member_ids', []):
+                        if not Member.objects.filter(id=child_m_id, is_active=True, is_deleted=False).exists():
+                            continue
+                        child_stop = existing_stops.get(child_m_id)
+                        if not child_stop:
+                            child_stop = DeliveryStop.objects.create(
+                                member_id=child_m_id,
+                                year=target_year,
+                                month=target_month,
+                                position=0,
+                                parent=primary_stop,
+                                status='PENDING'
+                            )
+                            existing_stops[child_m_id] = child_stop
+                        else:
+                            child_stop.parent = primary_stop
+                            child_stop.position = 0
+                            child_stop.save(update_fields=['parent', 'position'])
 
-        return Response({
-            'success': True,
-            'message': f'تم تطبيق {source_label} بنجاح على شهر {target_month}/{target_year}',
-            'stops_count': applied_count
-        })
+                renumber_pending_stops(target_year, target_month)
+
+            return Response({
+                'success': True,
+                'message': f'تم تطبيق {source_label} بنجاح على شهر {target_month}/{target_year}',
+                'stops_count': applied_count
+            })
+        except Exception as e:
+            return Response({'error': f"فشل تطبيق القالب: {str(e)}"}, status=status.HTTP_400_BAD_REQUEST)
 
     @action(detail=False, methods=['delete'], url_path='templates/(?P<template_id>[^/.]+)')
     def delete_template(self, request, template_id=None):
