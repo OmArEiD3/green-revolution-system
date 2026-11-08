@@ -709,5 +709,22 @@ class DeliveryRouteFeatureTests(TestCase):
         self.assertEqual(stop.status, 'DELIVERED')
         self.assertTrue(stop.receipt_synced)
 
+    def test_clear_route_for_month(self):
+        """24. Clearing route deletes all stops for the specific month and year"""
+        s1 = DeliveryStop.objects.create(member=self.member1, year=2026, month=10, position=1)
+        s2 = DeliveryStop.objects.create(member=self.member2, year=2026, month=10, position=0, parent=s1)
+        # Another month that should NOT be deleted
+        s_nov = DeliveryStop.objects.create(member=self.member3, year=2026, month=11, position=1)
+
+        res = self.client.post('/api/delivery-stops/clear_route/', {'year': 2026, 'month': 10})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.data['deleted_count'], 2)
+
+        # Oct stops should be gone
+        self.assertEqual(DeliveryStop.objects.filter(year=2026, month=10).count(), 0)
+        # Nov stop must remain intact
+        self.assertEqual(DeliveryStop.objects.filter(year=2026, month=11).count(), 1)
+
+
 
 

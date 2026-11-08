@@ -352,6 +352,10 @@ export const deliveryApi = {
     const res = await api.post('/delivery-stops/bulk_add/', data);
     return res.data;
   },
+  clearRoute: async (data: { year: number; month: number }): Promise<{ success: boolean; message: string; deleted_count: number }> => {
+    const res = await api.post('/delivery-stops/clear_route/', data);
+    return res.data;
+  },
   reorder: async (ids: number[]): Promise<{ success: boolean; message?: string }> => {
     const res = await api.post('/delivery-stops/reorder/', { ids });
     return res.data;

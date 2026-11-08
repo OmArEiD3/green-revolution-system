@@ -113,6 +113,8 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
   const [mergeTargetStop, setMergeTargetStop] = useState<DeliveryStop | null>(null);
   const [selectedStopIdsToMerge, setSelectedStopIdsToMerge] = useState<number[]>([]);
+  const [mergeSearchQuery, setMergeSearchQuery] = useState('');
+  const [isClearRouteConfirmOpen, setIsClearRouteConfirmOpen] = useState(false);
 
   const [confirmGroupDeliverStop, setConfirmGroupDeliverStop] = useState<DeliveryStop | null>(null);
   const [directPositionStop, setDirectPositionStop] = useState<DeliveryStop | null>(null);
@@ -226,6 +228,21 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
   // Filtered views by status
   const pendingStops = useMemo(() => stops.filter((s) => s.status === 'PENDING'), [stops]);
+
+  // Filtered stops for manual merge modal with real-time search
+  const filteredMergeStops = useMemo(() => {
+    if (!mergeTargetStop) return [];
+    const list = pendingStops.filter((s) => s.id !== mergeTargetStop.id);
+    if (!mergeSearchQuery.trim()) return list;
+    const q = mergeSearchQuery.trim().toLowerCase();
+    return list.filter((s) => {
+      const nameMatch = s.member_name?.toLowerCase().includes(q);
+      const streetMatch = String(s.street_number) === q || `شارع ${s.street_number}`.includes(q);
+      const posMatch = `#${s.position}` === q || String(s.position) === q;
+      const guardMatch = s.guard_name?.toLowerCase().includes(q) || s.guard_mobile?.includes(q);
+      return nameMatch || streetMatch || posMatch || guardMatch;
+    });
+  }, [mergeTargetStop, pendingStops, mergeSearchQuery]);
   // Delivered stops sorted with most recently delivered first
   const deliveredStops = useMemo(() => {
     return [...stops.filter((s) => s.status === 'DELIVERED')].sort((a, b) => {
@@ -535,6 +552,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
   const handleOpenMergeModal = (stop: DeliveryStop) => {
     setMergeTargetStop(stop);
     setSelectedStopIdsToMerge([]);
+    setMergeSearchQuery('');
   };
 
   const handleExecuteManualMerge = async () => {
@@ -544,10 +562,26 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
       await deliveryApi.merge(mergeTargetStop.id, { stop_ids: selectedStopIdsToMerge });
       setMergeTargetStop(null);
       setSelectedStopIdsToMerge([]);
+      setMergeSearchQuery('');
       showToast('تم دمج الأعضاء المحددين بنجاح');
       loadStops();
     } catch (err: any) {
       alert(getApiErrorMessage(err, 'فشل دمج الأعضاء'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Clear Entire Route for Month
+  const handleExecuteClearRoute = async () => {
+    try {
+      setActionLoading(true);
+      const res = await deliveryApi.clearRoute({ year, month });
+      setIsClearRouteConfirmOpen(false);
+      showToast(res.message || 'تم تفريغ خط السير بنجاح');
+      loadStops();
+    } catch (err: any) {
+      alert(getApiErrorMessage(err, 'فشل تفريغ خط السير'));
     } finally {
       setActionLoading(false);
     }
@@ -738,6 +772,17 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>طباعة الكشف</span>
+              </button>
+
+              {/* Clear Entire Route */}
+              <button
+                onClick={() => setIsClearRouteConfirmOpen(true)}
+                disabled={stops.length === 0}
+                title="حذف جميع الأعضاء والمحطات المضافة لخط سير هذا الشهر ككل"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-rose-700 to-red-700 hover:from-rose-600 hover:to-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black shadow-md shadow-rose-900/20 border border-rose-500/40 transition-all cursor-pointer active:scale-95"
+              >
+                <Trash2 className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>تفريغ خط السير</span>
               </button>
             </div>
           </div>
@@ -1396,98 +1441,139 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* --- MODALS --- */}
 
-      {/* 1. Bulk Add Modal */}
+      {/* 1. Bulk Add Modal - High-Contrast Eye-Friendly Design */}
       {isBulkAddOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 animate-scale-up">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-black text-base text-slate-900 dark:text-white">
-                  تعبئة تلقائية لخط السير
-                </h3>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border-2 border-emerald-500/40 animate-scale-up max-h-[92vh] flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-teal-700 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-white/20 border border-white/30 text-emerald-100 shadow-inner">
+                  <Sparkles className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base sm:text-lg text-white">تعبئة تلقائية لخط السير</h3>
+                  <p className="text-[11px] text-emerald-100 font-medium">
+                    توليد خط سير تسليمات شهر {month} / {year}
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setIsBulkAddOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-white/80 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-4 text-xs sm:text-sm">
-              <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 dark:text-slate-300">مصدر التعبئة:</label>
-                <div className="grid grid-cols-2 gap-2">
+            {/* Body */}
+            <div className="p-4 sm:p-5 space-y-4 flex-1 overflow-y-auto">
+              {/* Source Selection */}
+              <div className="space-y-2">
+                <label className="font-black text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                  مصدر التعبئة:
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setBulkSource('receipts')}
-                    className={`p-3 rounded-xl border text-center font-bold cursor-pointer transition-all ${
+                    className={`p-3.5 rounded-2xl border-2 text-right transition-all cursor-pointer flex flex-col justify-between ${
                       bulkSource === 'receipts'
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 shadow-sm ring-2 ring-emerald-500/20'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-slate-400'
                     }`}
                   >
-                    أصحاب إيصالات هذا الشهر (غير المسلمة)
+                    <div className="font-black text-xs sm:text-sm mb-1 flex items-center justify-between">
+                      <span>أصحاب إيصالات الشهر</span>
+                      {bulkSource === 'receipts' && (
+                        <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-300 leading-tight">
+                      المشتركون الذين لديهم إيصال غير مسلم لشهر {month}/{year}
+                    </div>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setBulkSource('all')}
-                    className={`p-3 rounded-xl border text-center font-bold cursor-pointer transition-all ${
+                    className={`p-3.5 rounded-2xl border-2 text-right transition-all cursor-pointer flex flex-col justify-between ${
                       bulkSource === 'all'
-                        ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 ring-2 ring-emerald-500/20'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-950 dark:text-emerald-100 shadow-sm ring-2 ring-emerald-500/20'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-slate-400'
                     }`}
                   >
-                    جميع الأعضاء النشطين (خط سير مستقل)
+                    <div className="font-black text-xs sm:text-sm mb-1 flex items-center justify-between">
+                      <span>جميع الأعضاء النشطين</span>
+                      {bulkSource === 'all' && (
+                        <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 stroke-[3]" />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-300 leading-tight">
+                      جميع المشتركين النشطين (خط سير مستقل ومعدات)
+                    </div>
                   </button>
                 </div>
               </div>
 
+              {/* Street Filter */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 dark:text-slate-300">تصفية حسب الشارع (اختياري):</label>
+                <label className="font-black text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                  تصفية حسب الشارع (اختياري):
+                </label>
                 <select
                   value={bulkStreet}
                   onChange={(e) => setBulkStreet(e.target.value ? Number(e.target.value) : '')}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"
+                  className="w-full p-3 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs sm:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none cursor-pointer"
                 >
-                  <option value="">جميع الشوارع</option>
+                  <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    جميع الشوارع
+                  </option>
                   {Array.from({ length: 20 }, (_, i) => i + 1).map((s) => (
-                    <option key={s} value={s}>
+                    <option key={s} value={s} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
                       شارع {s}
                     </option>
                   ))}
                 </select>
               </div>
 
+              {/* Membership Type */}
               <div className="space-y-1.5">
-                <label className="font-bold text-slate-700 dark:text-slate-300">نوع العضوية:</label>
+                <label className="font-black text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                  نوع العضوية:
+                </label>
                 <select
                   value={bulkType}
                   onChange={(e) => setBulkType(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-semibold"
+                  className="w-full p-3 rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs sm:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none cursor-pointer"
                 >
-                  <option value="ALL">الكل (سكني وتجاري)</option>
-                  <option value="RESIDENTIAL">سكني فقط</option>
-                  <option value="COMMERCIAL">تجاري فقط</option>
+                  <option value="ALL" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    الكل (سكني وتجاري)
+                  </option>
+                  <option value="RESIDENTIAL" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    سكني فقط
+                  </option>
+                  <option value="COMMERCIAL" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                    تجاري فقط
+                  </option>
                 </select>
               </div>
 
               {/* Auto-Merge Guards Toggle in Bulk Add */}
               <div
                 onClick={() => setBulkAutoMerge(!bulkAutoMerge)}
-                className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700/60 flex items-center justify-between cursor-pointer transition-colors hover:bg-amber-100/70"
+                className="p-3.5 rounded-2xl bg-amber-500/10 border-2 border-amber-400 dark:border-amber-600 flex items-center justify-between cursor-pointer transition-all hover:bg-amber-500/15"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-amber-500/20 text-amber-800 dark:text-amber-300">
-                    <GitMerge className="w-4 h-4 stroke-[2.5]" />
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                    <GitMerge className="w-5 h-5 stroke-[2.5]" />
                   </div>
                   <div>
-                    <div className="text-xs font-black text-amber-950 dark:text-amber-200">
+                    <div className="text-xs sm:text-sm font-black text-amber-950 dark:text-amber-100">
                       دمج الأعضاء التابعين لنفس الغفير تلقائياً
                     </div>
-                    <div className="text-[11px] text-amber-800/90 dark:text-amber-300/90">
-                      دمج المشتركين في محطة واحدة إذا كان يحصلون على نفس الغفير المسؤل
+                    <div className="text-[11px] text-amber-900/80 dark:text-amber-200/90 font-medium">
+                      دمج المشتركين في محطة واحدة إذا كان لديهم نفس رقم هاتف الغفير المسجل
                     </div>
                   </div>
                 </div>
@@ -1495,16 +1581,17 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                   type="checkbox"
                   checked={bulkAutoMerge}
                   onChange={(e) => setBulkAutoMerge(e.target.checked)}
-                  className="w-4 h-4 accent-amber-600 rounded cursor-pointer"
+                  className="w-4 h-4 accent-amber-600 rounded cursor-pointer shrink-0"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsBulkAddOpen(false)}
-                className="px-4 py-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors"
               >
                 إلغاء
               </button>
@@ -1512,9 +1599,9 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                 type="button"
                 onClick={handleExecuteBulkAdd}
                 disabled={actionLoading}
-                className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black shadow-md cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-black shadow-md cursor-pointer transition-all active:scale-95 disabled:opacity-50"
               >
-                بدء التعبئة
+                {actionLoading ? 'جاري التعبئة...' : 'بدء التعبئة الآن'}
               </button>
             </div>
           </div>
@@ -1822,68 +1909,105 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
         </div>
       )}
 
-      {/* 3. Auto Merge Guard Preview & Confirm Modal */}
+      {/* 3. Auto Merge Guard Preview & Confirm Modal - High Contrast Eye-Friendly */}
       {isAutoMergeOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-scale-up max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <GitMerge className="w-5 h-5 text-teal-600" />
-                <h3 className="font-black text-base text-slate-900 dark:text-white">
-                  معاينة الدمج التلقائي بالغفير
-                </h3>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full shadow-2xl border-2 border-teal-500/40 animate-scale-up max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-teal-700 via-cyan-700 to-cyan-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-white/20 border border-white/30 text-cyan-100 shadow-inner">
+                  <GitMerge className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base sm:text-lg text-white">
+                    معاينة الدمج التلقائي بالغفير
+                  </h3>
+                  <p className="text-[11px] text-cyan-100 font-medium">
+                    تم العثور على {autoMergePreview.length} مجموعة تشترك في نفس أرقام الخفراء
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setIsAutoMergeOpen(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-white/80 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+            {/* Body */}
+            <div className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-3.5 pr-1 max-h-[60vh]">
               {autoMergeLoading ? (
-                <div className="p-8 text-center text-slate-500 font-bold">جاري فحص وتجميع أرقام الخفراء...</div>
+                <div className="p-8 text-center text-slate-500 dark:text-slate-300 font-bold">
+                  جاري فحص وتجميع أرقام الخفراء...
+                </div>
               ) : autoMergePreview.length === 0 ? (
-                <div className="p-8 text-center text-slate-500 font-bold">
+                <div className="p-8 text-center text-slate-600 dark:text-slate-300 font-bold">
                   لم يتم العثور على أي أعضاء يشتركون في نفس رقم هاتف الغفير ضمن خط سير هذا الشهر.
                 </div>
               ) : (
                 autoMergePreview.map((group, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs"
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border-2 border-slate-200 dark:border-slate-700 space-y-3 shadow-xs"
                   >
-                    <div className="flex items-center justify-between font-bold text-teal-800 dark:text-teal-300">
-                      <span>هاتف الغفير: {group.guard_mobile}</span>
+                    {/* Guard Info Pill */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 bg-teal-500/15 border border-teal-500/30 text-teal-950 dark:text-teal-200 font-black px-3.5 py-1.5 rounded-xl text-xs">
+                      <span className="flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>هاتف الغفير: {group.guard_mobile}</span>
+                      </span>
                       <span>اسم الغفير: {group.guard_name || 'مسجل'}</span>
                     </div>
 
-                    <div className="bg-emerald-50 dark:bg-emerald-950/40 p-2 rounded-xl text-emerald-900 dark:text-emerald-200 font-black flex items-center justify-between">
-                      <span>الرئيسي: {group.primary.member_name} (شارع {group.primary.street_number})</span>
-                      <span>الترتيب: #{group.primary.position}</span>
+                    {/* Primary Stop Banner */}
+                    <div className="bg-emerald-500/20 border-2 border-emerald-500/50 p-3 rounded-xl text-emerald-950 dark:text-emerald-100 font-black flex items-center justify-between text-xs sm:text-sm">
+                      <div>
+                        <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-md ml-2 font-bold">
+                          العضو الرئيسي
+                        </span>
+                        <span>{group.primary.member_name}</span>
+                        <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-normal mr-2">
+                          (شارع {group.primary.street_number})
+                        </span>
+                      </div>
+                      <span className="text-xs font-black bg-white/60 dark:bg-slate-900/60 px-2.5 py-1 rounded-lg">
+                        الترتيب: #{group.primary.position}
+                      </span>
                     </div>
 
-                    <div className="space-y-1 text-slate-600 dark:text-slate-400 pl-2">
-                      <div className="font-semibold text-[11px]">الأعضاء الذين سيتم دمجهم تحته:</div>
-                      {group.members.map((m) => (
-                        <div key={m.id} className="flex items-center gap-2 text-[11px]">
-                          <span>•</span>
-                          <span className="font-bold">{m.member_name}</span>
-                          <span>(شارع {m.street_number})</span>
-                        </div>
-                      ))}
+                    {/* Merged Members Sub-List */}
+                    <div className="bg-white dark:bg-slate-900/90 rounded-xl p-3 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                      <div className="font-black text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>الأعضاء المدمجون في هذا التسليم ({group.members.length}):</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {group.members.map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100"
+                          >
+                            <span className="font-bold truncate">{m.member_name}</span>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold shrink-0">
+                              شارع {m.street_number}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 ))
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setIsAutoMergeOpen(false)}
-                className="px-4 py-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors"
               >
                 إلغاء
               </button>
@@ -1891,90 +2015,155 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                 type="button"
                 onClick={handleExecuteAutoMerge}
                 disabled={autoMergePreview.length === 0 || actionLoading}
-                className="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 disabled:opacity-50 text-white text-xs font-black shadow-md cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-cyan-700 hover:from-teal-600 hover:to-cyan-600 disabled:opacity-50 text-white text-xs sm:text-sm font-black shadow-md cursor-pointer transition-all active:scale-95"
               >
-                تأكيد وتنفيذ الدمج ({autoMergePreview.length} مجموعة)
+                {actionLoading ? 'جاري الدمج...' : `تأكيد وتنفيذ الدمج (${autoMergePreview.length} مجموعة)`}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 4. Manual Merge Selection Modal */}
+      {/* 4. Manual Merge Selection Modal - With Instant Search & Eye-Friendly Colors */}
       {mergeTargetStop && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-scale-up max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <div>
-                <h3 className="font-black text-base text-slate-900 dark:text-white">دمج أعضاء في تسليم واحد</h3>
-                <p className="text-xs text-slate-500">العضو الرئيسي: {mergeTargetStop.member_name}</p>
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border-2 border-indigo-500/40 animate-scale-up max-h-[90vh] flex flex-col overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-blue-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-white/20 border border-white/30 text-indigo-100 shadow-inner">
+                  <GitMerge className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base sm:text-lg text-white">دمج أعضاء في تسليم واحد</h3>
+                  <p className="text-[11px] text-indigo-100 font-medium">
+                    العضو الرئيسي: <span className="font-black text-white">{mergeTargetStop.member_name}</span> (شارع {mergeTargetStop.street_number} • محطة #{mergeTargetStop.position})
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setMergeTargetStop(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-white/80 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-2 pr-1 max-h-60">
-              {pendingStops
-                .filter((s) => s.id !== mergeTargetStop.id)
-                .map((other) => {
-                  const sharesGuard =
-                    mergeTargetStop.guard_mobile &&
-                    other.guard_mobile &&
-                    mergeTargetStop.guard_mobile.replace(/\D/g, '') === other.guard_mobile.replace(/\D/g, '');
+            {/* Search and Filter Area */}
+            <div className="p-4 sm:p-5 space-y-3 flex-1 overflow-y-auto flex flex-col">
+              {/* Search Input Bar */}
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="ابحث بالاسم، رقم الشارع، أو رقم المحطة..."
+                  value={mergeSearchQuery}
+                  onChange={(e) => setMergeSearchQuery(e.target.value)}
+                  className="w-full pr-10 pl-8 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 focus:border-indigo-500 text-xs sm:text-sm font-bold text-slate-900 dark:text-white outline-none transition-colors"
+                />
+                {mergeSearchQuery && (
+                  <button
+                    onClick={() => setMergeSearchQuery('')}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
 
-                  const isChecked = selectedStopIdsToMerge.includes(other.id);
+              {/* Selection Summary and Quick Controls */}
+              <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 px-1">
+                <span>
+                  المحطات المتاحة للدمج ({filteredMergeStops.length}):
+                </span>
+                {selectedStopIdsToMerge.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStopIdsToMerge([])}
+                    className="text-rose-600 dark:text-rose-400 hover:underline text-[11px] font-bold cursor-pointer"
+                  >
+                    إلغاء تحديد الكل ({selectedStopIdsToMerge.length})
+                  </button>
+                )}
+              </div>
 
-                  return (
-                    <label
-                      key={other.id}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                        isChecked
-                          ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100'
-                          : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setSelectedStopIdsToMerge([...selectedStopIdsToMerge, other.id]);
-                            } else {
-                              setSelectedStopIdsToMerge(selectedStopIdsToMerge.filter((id) => id !== other.id));
-                            }
-                          }}
-                          className="w-4 h-4 accent-emerald-600 rounded"
-                        />
-                        <div>
-                          <div className="text-xs sm:text-sm font-bold flex items-center gap-2">
-                            <span>{other.member_name}</span>
-                            {sharesGuard && (
-                              <span className="text-[10px] font-black bg-teal-100 dark:bg-teal-950 text-teal-800 dark:text-teal-300 px-2 py-0.2 rounded-full border border-teal-300 dark:border-teal-800">
-                                نفس الغفير
+              {/* List of stops */}
+              <div className="overflow-y-auto space-y-2 max-h-64 pr-1">
+                {filteredMergeStops.length === 0 ? (
+                  <div className="p-8 text-center text-slate-500 dark:text-slate-400 font-bold text-xs">
+                    لا توجد محطات مطابقة للبحث
+                  </div>
+                ) : (
+                  filteredMergeStops.map((other) => {
+                    const sharesGuard =
+                      mergeTargetStop.guard_mobile &&
+                      other.guard_mobile &&
+                      mergeTargetStop.guard_mobile.replace(/\D/g, '') === other.guard_mobile.replace(/\D/g, '');
+
+                    const isChecked = selectedStopIdsToMerge.includes(other.id);
+
+                    return (
+                      <label
+                        key={other.id}
+                        className={`p-3 rounded-2xl border-2 flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                          isChecked
+                            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-100 shadow-sm ring-2 ring-indigo-500/20'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 hover:border-indigo-300 dark:hover:border-indigo-600 text-slate-900 dark:text-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedStopIdsToMerge([...selectedStopIdsToMerge, other.id]);
+                              } else {
+                                setSelectedStopIdsToMerge(selectedStopIdsToMerge.filter((id) => id !== other.id));
+                              }
+                            }}
+                            className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                          />
+                          <div>
+                            <div className="text-xs sm:text-sm font-black flex items-center gap-2">
+                              <span>{other.member_name}</span>
+                              {sharesGuard && (
+                                <span className="text-[10px] font-black bg-amber-500/20 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-full border border-amber-400 dark:border-amber-600">
+                                  نفس الغفير
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300 font-medium flex items-center gap-2 mt-0.5">
+                              <span className="font-bold">شارع {other.street_number}</span>
+                              <span>•</span>
+                              <span className="text-emerald-700 dark:text-emerald-400 font-black">
+                                {other.receipt_amount} ج.م
                               </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-500">
-                            شارع {other.street_number} • {other.receipt_amount} ج.م
+                              {other.guard_name && (
+                                <>
+                                  <span>•</span>
+                                  <span className="text-slate-500 dark:text-slate-400">غفير: {other.guard_name}</span>
+                                </>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <span className="text-xs font-bold text-slate-400">#{other.position}</span>
-                    </label>
-                  );
-                })}
+                        <span className="text-xs font-black bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2.5 py-1 rounded-xl shrink-0">
+                          #{other.position}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setMergeTargetStop(null)}
-                className="px-4 py-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors"
               >
                 إلغاء
               </button>
@@ -1982,9 +2171,73 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                 type="button"
                 onClick={handleExecuteManualMerge}
                 disabled={selectedStopIdsToMerge.length === 0 || actionLoading}
-                className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-black shadow-md cursor-pointer"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-700 to-blue-700 hover:from-indigo-600 hover:to-blue-600 disabled:opacity-50 text-white text-xs sm:text-sm font-black shadow-md cursor-pointer transition-all active:scale-95"
               >
-                دمج المحددين ({selectedStopIdsToMerge.length})
+                {actionLoading ? 'جاري الدمج...' : `دمج المحددين (${selectedStopIdsToMerge.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Clear Entire Route Confirmation Modal */}
+      {isClearRouteConfirmOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border-2 border-rose-500/40 animate-scale-up overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-rose-700 via-red-700 to-red-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-2xl bg-white/20 border border-white/30 text-rose-100 shadow-inner">
+                  <Trash2 className="w-5 h-5 stroke-[2.5]" />
+                </div>
+                <div>
+                  <h3 className="font-black text-base sm:text-lg text-white">تفريغ خط السير بالكامل</h3>
+                  <p className="text-[11px] text-rose-100 font-medium">حذف جميع الأعضاء والمحطات لشهر {month} / {year}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsClearRouteConfirmOpen(false)}
+                className="text-white/80 hover:text-white p-1 rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-5 space-y-4 text-xs sm:text-sm">
+              <div className="p-3.5 rounded-2xl bg-rose-500/10 border-2 border-rose-400/50 flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-slate-800 dark:text-slate-200">
+                  <div className="font-black text-rose-950 dark:text-rose-200 text-sm">
+                    تحذير: هذا الإجراء لا يمكن التراجع عنه
+                  </div>
+                  <div className="text-xs text-rose-900/90 dark:text-rose-300/90 leading-relaxed">
+                    سيتم حذف جميع المحطات المضافة في خط سير شهر <strong>{month} / {year}</strong> وعددها <strong>{stops.length} محطة</strong> بالكامل وإعادة خط السير فارغاً.
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-slate-600 dark:text-slate-300 font-semibold leading-relaxed">
+                هل أنت متأكد من رغبتك في تفريغ خط السير وحذف جميع الأعضاء المضافين؟
+              </p>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsClearRouteConfirmOpen(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer transition-colors"
+              >
+                تراجع وإلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleExecuteClearRoute}
+                disabled={actionLoading}
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-red-700 hover:from-rose-600 hover:to-red-600 text-white text-xs sm:text-sm font-black shadow-md shadow-rose-900/30 cursor-pointer transition-all active:scale-95 disabled:opacity-50"
+              >
+                {actionLoading ? 'جاري التفريغ...' : 'نعم، تفريغ خط السير الآن'}
               </button>
             </div>
           </div>

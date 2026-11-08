@@ -1693,6 +1693,55 @@ class DeliveryStopViewSet(viewsets.ModelViewSet):
             )
 
     @action(detail=False, methods=['post'])
+    def clear_route(self, request):
+        """
+        Clear/delete all delivery stops for the specified month and year.
+        """
+        try:
+            ensure_delivery_tables_exist()
+            year = request.data.get('year', timezone.now().year)
+            month = request.data.get('month', timezone.now().month)
+
+            try:
+                year = int(year)
+                month = int(month)
+            except (TypeError, ValueError):
+                return Response({'error': 'السنة أو الشهر غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+
+            stops = DeliveryStop.objects.filter(year=year, month=month)
+            count = stops.count()
+            if count == 0:
+                return Response({
+                    'success': True,
+                    'message': 'خط السير فارغ بالفعل لهذا الشهر',
+                    'deleted_count': 0
+                })
+
+            with transaction.atomic():
+                # Unlink hierarchy first to ensure clean cascade
+                DeliveryStop.objects.filter(year=year, month=month, parent__isnull=False).update(parent=None)
+                stops.delete()
+
+                AuditLog.objects.create(
+                    user=request.user if request.user.is_authenticated else None,
+                    action='DELIVERY_ROUTE_CLEARED',
+                    entity_name='DeliveryStop',
+                    entity_id=0,
+                    old_values={'year': year, 'month': month, 'stops_count': count},
+                    new_values={'deleted_count': count}
+                )
+
+            return Response({
+                'success': True,
+                'message': f'تم تفريغ خط السير وحذف {count} عضو/محطة بنجاح',
+                'deleted_count': count
+            })
+        except Exception as e:
+            import traceback, logging
+            logging.getLogger('django').error(f"Error in clear_route: {e}\n{traceback.format_exc()}")
+            return Response({'error': f'فشل في تفريغ خط السير: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=['post'])
     def reorder(self, request):
         ids = request.data.get('ids', [])
         if not isinstance(ids, list):
