@@ -11,6 +11,7 @@ import { SettingsView } from './components/SettingsView';
 import { LiveMapView } from './components/LiveMapView';
 import { DeliveryView } from './components/DeliveryView';
 import { LoginView } from './components/LoginView';
+import { DemoPreview } from './components/DemoPreview';
 import { AddMemberModal, EditMemberModal, AddPracticeModal, EditPracticeModal, RecordPaymentModal, AddExpenseModal } from './components/modals';
 import { MemberDetailModal } from './components/MemberDetailModal';
 import { User, Member, Practice } from './types';
@@ -45,8 +46,13 @@ export const App: React.FC = () => {
 
   // Refresh trigger for views after actions
   const [refreshKey, setRefreshKey] = useState(0);
+  const isDemoPreview = new URLSearchParams(window.location.search).get('demo') === '1';
 
   useEffect(() => {
+    if (isDemoPreview) {
+      setAuthChecked(true);
+      return;
+    }
     authApi
       .me()
       .then((res) => {
@@ -59,7 +65,7 @@ export const App: React.FC = () => {
         console.error(error);
       })
       .finally(() => setAuthChecked(true));
-  }, []);
+  }, [isDemoPreview]);
 
   const handleLogout = async () => {
     try {
@@ -98,6 +104,10 @@ export const App: React.FC = () => {
   const handleSuccessAction = () => {
     setRefreshKey((k) => k + 1);
   };
+
+  if (isDemoPreview) {
+    return <DemoPreview />;
+  }
 
   if (!authChecked) {
     return (
