@@ -61,9 +61,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2 min-h-16 sm:min-h-18 py-2">
           {/* Brand Logo & Area Identity */}
-          <div
+          <button
+            type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer group shrink-0"
+            aria-label="العودة إلى الرئيسية"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group shrink-0 border-0 bg-transparent p-0 text-right"
           >
             <div className="relative">
               <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 flex items-center justify-center shadow-lg shadow-emerald-950/60 border border-emerald-300/40 group-hover:scale-105 transition-transform duration-300">
@@ -87,10 +89,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 نظام إدارة الشوارع والتحصيل والممارسات
               </div>
             </div>
-          </div>
+          </button>
 
           {/* Desktop & Tablet Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 bg-emerald-950/60 p-1.5 rounded-2xl border border-emerald-800/70 shadow-inner overflow-x-auto max-w-[55vw] xl:max-w-none">
+          <nav aria-label="التنقل الرئيسي" className="hidden lg:flex items-center gap-1 bg-emerald-950/60 p-1.5 rounded-2xl border border-emerald-800/70 shadow-inner overflow-x-auto max-w-[55vw] xl:max-w-none">
             {navItems.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -109,7 +111,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id)}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     isActive ? activeClass : inactiveClass
                   }`}
@@ -127,6 +131,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center bg-emerald-950/80 hover:bg-emerald-950 rounded-2xl px-2 sm:px-3 py-1.5 border border-emerald-700/60 shadow-inner transition-colors">
               <Calendar className="w-3.5 h-3.5 text-emerald-400 ml-1.5 hidden sm:inline" />
               <select
+                aria-label="الشهر المحدد"
                 value={month}
                 onChange={(e) => setMonth(Number(e.target.value))}
                 className="bg-transparent text-xs sm:text-sm font-bold text-white outline-none cursor-pointer text-center"
@@ -139,6 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </select>
               <span className="text-emerald-500 font-bold px-1">/</span>
               <select
+                aria-label="السنة المحددة"
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
                 className="bg-transparent text-xs sm:text-sm font-bold text-white outline-none cursor-pointer text-center"
@@ -155,6 +161,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {user && (
               <button
                 onClick={onLogout}
+                aria-label="تسجيل الخروج"
                 title="تسجيل الخروج"
                 className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-2xl bg-emerald-950/80 hover:bg-rose-600/90 text-emerald-300 hover:text-white flex items-center justify-center border border-emerald-700/60 hover:border-rose-500 transition-all duration-200 shadow-inner active:scale-95 cursor-pointer"
               >
