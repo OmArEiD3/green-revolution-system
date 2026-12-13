@@ -5,9 +5,10 @@ import { User as UserType } from '../types';
 
 interface LoginViewProps {
   onLoginSuccess: (user: UserType) => void;
+  apiUnavailable?: boolean;
 }
 
-export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
+export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, apiUnavailable = false }) => {
   const [username, setUsername] = useState(() => localStorage.getItem('green_rev_saved_user') || 'engineer');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -22,6 +23,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (apiUnavailable) {
+      setError('خادم النظام غير متصل بهذه المعاينة. لم يتم إرسال بيانات الدخول.');
+      return;
+    }
     if (!username.trim()) {
       setError('يرجى إدخال اسم المستخدم');
       return;
@@ -47,7 +52,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         setError(res.error || 'فشل تسجيل الدخول');
       }
     } catch (err: any) {
-      setError(err.response?.data?.error || 'اسم المستخدم أو كلمة المرور غير صحيحة');
+      const responseError = err?.response?.data?.error;
+      if (err?.response?.status === 404) {
+        setError('خادم النظام غير متصل بهذه المعاينة. لم يتم إرسال بيانات الدخول.');
+      } else if (typeof responseError === 'string' && responseError.trim()) {
+        setError(responseError);
+      } else {
+        setError('تعذر تسجيل الدخول. تحقق من اتصال النظام ثم حاول مرة أخرى.');
+      }
     } finally {
       setLoading(false);
     }
@@ -77,6 +89,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           <p className="text-xs text-emerald-300 font-semibold tracking-wide">
             نظام الإدارة الميدانية والتحصيل الذكي (الشوارع 1 - 20)
           </p>
+          {apiUnavailable && (
+            <p role="status" className="mt-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-xs leading-6 text-amber-200">
+              هذه معاينة للواجهة فقط؛ خادم النظام غير مضبوط لهذا الرابط، لذلك تسجيل الدخول معطّل هنا.
+            </p>
+          )}
         </div>
 
         {/* Quick Account Switcher Chips */}
@@ -87,6 +104,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <button
                 key={role.username}
                 type="button"
+                disabled={apiUnavailable}
                 onClick={() => {
                   setUsername(role.username);
                   setError('');
@@ -120,6 +138,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <input
                 type="text"
                 required
+                disabled={apiUnavailable}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="engineer"
@@ -150,6 +169,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                disabled={apiUnavailable}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور..."
@@ -167,6 +187,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
+                disabled={apiUnavailable}
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-600 focus:ring-emerald-500 focus:ring-offset-slate-900 cursor-pointer accent-emerald-500"
@@ -177,11 +198,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || apiUnavailable}
             className="w-full mt-2 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-emerald-950 font-black text-sm shadow-xl shadow-emerald-900/50 transition-all duration-200 active:scale-98 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <Check className="w-4 h-4 stroke-[3]" />
-            <span>{loading ? 'جاري التحقق والدخول...' : 'تسجيل الدخول للمنظومة'}</span>
+            <span>{apiUnavailable ? 'المعاينة غير متصلة بخادم النظام' : loading ? 'جاري التحقق والدخول...' : 'تسجيل الدخول للمنظومة'}</span>
           </button>
         </form>
 
