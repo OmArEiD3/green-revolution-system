@@ -11,6 +11,7 @@ import { SettingsView } from './components/SettingsView';
 import { LiveMapView } from './components/LiveMapView';
 import { DeliveryView } from './components/DeliveryView';
 import { LoginView } from './components/LoginView';
+import { DemoPreview } from './components/DemoPreview';
 import { AddMemberModal, EditMemberModal, AddPracticeModal, EditPracticeModal, RecordPaymentModal, AddExpenseModal } from './components/modals';
 import { MemberDetailModal } from './components/MemberDetailModal';
 import { User, Member, Practice } from './types';
@@ -19,6 +20,7 @@ import { authApi, membersApi } from './api/client';
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [apiUnavailable, setApiUnavailable] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Active Year and Month state (Defaults to Current Month: September 2026)
@@ -44,8 +46,13 @@ export const App: React.FC = () => {
 
   // Refresh trigger for views after actions
   const [refreshKey, setRefreshKey] = useState(0);
+  const isDemoPreview = new URLSearchParams(window.location.search).get('demo') === '1';
 
   useEffect(() => {
+    if (isDemoPreview) {
+      setAuthChecked(true);
+      return;
+    }
     authApi
       .me()
       .then((res) => {
@@ -53,9 +60,12 @@ export const App: React.FC = () => {
           setUser(res.user);
         }
       })
-      .catch(console.error)
+      .catch((error) => {
+        if (error?.response?.status === 404) setApiUnavailable(true);
+        console.error(error);
+      })
       .finally(() => setAuthChecked(true));
-  }, []);
+  }, [isDemoPreview]);
 
   const handleLogout = async () => {
     try {
@@ -95,6 +105,10 @@ export const App: React.FC = () => {
     setRefreshKey((k) => k + 1);
   };
 
+  if (isDemoPreview) {
+    return <DemoPreview />;
+  }
+
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
@@ -109,7 +123,7 @@ export const App: React.FC = () => {
   }
 
   if (!user) {
-    return <LoginView onLoginSuccess={(loggedInUser) => setUser(loggedInUser)} />;
+    return <LoginView onLoginSuccess={(loggedInUser) => setUser(loggedInUser)} apiUnavailable={apiUnavailable} />;
   }
 
   return (
