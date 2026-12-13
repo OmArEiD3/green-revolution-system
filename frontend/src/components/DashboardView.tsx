@@ -43,8 +43,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
   ];
 
-  const totalReq = Number(data?.collections.total_required || 0);
-  const totalPaid = Number(data?.collections.total_paid || 0);
+  const totalReq = Number(data?.collections?.total_required || 0);
+  const totalPaid = Number(data?.collections?.total_paid || 0);
   const collectionPercentage = totalReq > 0 ? Math.min(100, Math.round((totalPaid / totalReq) * 100)) : 0;
 
   if (loading && !data) {
@@ -168,7 +168,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {data?.members.total_members || 0}
+              {data?.members?.total_members || 0}
               <span className="text-xs font-semibold text-slate-400 mr-1.5">عضو</span>
             </div>
           </div>
@@ -200,7 +200,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {data?.members.total_commercial || 0}
+              {data?.members?.total_commercial || 0}
               <span className="text-xs font-semibold text-slate-400 mr-1.5">جهة</span>
             </div>
           </div>
@@ -232,13 +232,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-emerald-800 tracking-tight">
-              {data?.collections.total_paid || '0.00'}
+              {data?.collections?.total_paid || '0.00'}
               <span className="text-xs font-semibold text-slate-400 mr-1.5">ج.م</span>
             </div>
           </div>
 
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span>المطلوب: <strong className="text-slate-800">{data?.collections.total_required || '0.00'}</strong></span>
+            <span>المطلوب: <strong className="text-slate-800">{data?.collections?.total_required || '0.00'}</strong></span>
             <span className="text-emerald-700 font-bold">{collectionPercentage}%</span>
           </div>
         </div>
@@ -264,7 +264,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-amber-700 tracking-tight">
-              {data?.collections.remaining || '0.00'}
+              {data?.collections?.remaining || '0.00'}
               <span className="text-xs font-semibold text-slate-400 mr-1.5">ج.م</span>
             </div>
           </div>
@@ -296,14 +296,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {data?.financials.net_balance || '0.00'}
+              {data?.financials?.net_balance || '0.00'}
               <span className="text-xs font-semibold text-slate-400 mr-1.5">ج.م</span>
             </div>
           </div>
 
           <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-            <span className="text-blue-700 font-bold">الزيادات: +{data?.financials.overpayments}</span>
-            <span className="text-red-700 font-bold">المصاريف: -{data?.financials.expenses}</span>
+            <span className="text-blue-700 font-bold">الزيادات: +{data?.financials?.overpayments}</span>
+            <span className="text-red-700 font-bold">المصاريف: -{data?.financials?.expenses}</span>
           </div>
         </div>
       </div>
@@ -342,7 +342,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200/70 hover:shadow-md transition-shadow">
               <span className="text-xs text-emerald-800 font-bold block">تم التحصيل والسداد</span>
               <span className="text-3xl font-black text-emerald-900 mt-1 block">
-                {data?.payment_status.fully_paid || 0}
+                {data?.payment_status?.fully_paid || 0}
               </span>
               <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">ممارسة مسددة</span>
             </div>
@@ -350,7 +350,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-rose-50/80 p-4 rounded-2xl border border-rose-200/70 hover:shadow-md transition-shadow">
               <span className="text-xs text-rose-800 font-bold block">غير مسدد (في الانتظار)</span>
               <span className="text-3xl font-black text-rose-900 mt-1 block">
-                {data?.payment_status.unpaid || 0}
+                {data?.payment_status?.unpaid || 0}
               </span>
               <span className="text-[11px] text-rose-600 font-semibold mt-1 block">ممارسة معلقة</span>
             </div>
@@ -381,7 +381,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200/70 hover:shadow-md transition-shadow">
               <span className="text-xs text-emerald-800 font-bold block">تم التسليم للعضو</span>
               <span className="text-2xl font-black text-emerald-900 mt-1 block">
-                {data?.receipts.delivered || 0}
+                {data?.receipts?.delivered || 0}
               </span>
               <span className="text-[10px] text-emerald-600 font-semibold mt-1 block">موثق ومسلّم</span>
             </div>
@@ -389,7 +389,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-blue-50/80 p-3.5 rounded-2xl border border-blue-200/70 hover:shadow-md transition-shadow">
               <span className="text-xs text-blue-800 font-bold block">مستلم من الكهرباء</span>
               <span className="text-2xl font-black text-blue-900 mt-1 block">
-                {data?.receipts.received || 0}
+                {data?.receipts?.received || 0}
               </span>
               <span className="text-[10px] text-blue-600 font-semibold mt-1 block">جاهز للتسليم</span>
             </div>
@@ -397,7 +397,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 hover:shadow-md transition-shadow">
               <span className="text-xs text-slate-600 font-bold block">لم تستلم بعد</span>
               <span className="text-2xl font-black text-slate-800 mt-1 block">
-                {data?.receipts.not_received || 0}
+                {data?.receipts?.not_received || 0}
               </span>
               <span className="text-[10px] text-slate-500 font-semibold mt-1 block">لدى شركة الكهرباء</span>
             </div>
