@@ -205,7 +205,7 @@ export const BottomNav: React.FC<{
   return (
     <>
       {/* Mobile Bottom Navigation Bar */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 glass-bottom-nav shadow-2xl pb-safe">
+      <nav aria-label="التنقل السريع" className="lg:hidden fixed bottom-0 left-0 right-0 z-50 glass-bottom-nav shadow-2xl pb-safe">
         <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2">
           {primaryTabs.map((tab) => {
             const Icon = tab.icon;
@@ -213,10 +213,12 @@ export const BottomNav: React.FC<{
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => {
                   setShowMoreMenu(false);
                   setActiveTab(tab.id);
                 }}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all relative py-1 cursor-pointer ${
                   isActive ? 'text-emerald-900 font-black' : 'text-slate-500 hover:text-slate-800 font-semibold'
                 }`}
@@ -239,6 +241,10 @@ export const BottomNav: React.FC<{
 
           {/* "More" Tab Button */}
           <button
+            type="button"
+            aria-expanded={showMoreMenu}
+            aria-controls="mobile-secondary-navigation"
+            aria-current={isMoreActive ? 'page' : undefined}
             onClick={() => setShowMoreMenu(!showMoreMenu)}
             className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all relative py-1 cursor-pointer ${
               isMoreActive || showMoreMenu ? 'text-emerald-900 font-black' : 'text-slate-500 hover:text-slate-800 font-semibold'
@@ -258,12 +264,16 @@ export const BottomNav: React.FC<{
             </span>
           </button>
         </div>
-      </div>
+      </nav>
 
-      {/* "More" Sheet Modal for Mobile */}
+      {/* "More" Sheet Modal for Mobile */>
       {showMoreMenu && (
-        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-fade-in">
+        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-fade-in" onClick={() => setShowMoreMenu(false)}>
           <div
+            id="mobile-secondary-navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-secondary-navigation-title"
             className="w-full bg-white rounded-t-3xl p-5 shadow-2xl border-t border-slate-200 max-h-[80vh] overflow-y-auto animate-slide-up"
             onClick={(e) => e.stopPropagation()}
           >
@@ -272,9 +282,11 @@ export const BottomNav: React.FC<{
                 <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
                   <Sparkles className="w-3.5 h-3.5" />
                 </div>
-                <h3 className="font-black text-slate-900 text-sm">أقسام وخدمات المنظومة</h3>
+                <h3 id="mobile-secondary-navigation-title" className="font-black text-slate-900 text-sm">أقسام وخدمات المنظومة</h3>
               </div>
               <button
+                type="button"
+                aria-label="إغلاق قائمة الأقسام"
                 onClick={() => setShowMoreMenu(false)}
                 className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
               >
@@ -290,6 +302,8 @@ export const BottomNav: React.FC<{
                 return (
                   <button
                     key={item.id}
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => {
                       setActiveTab(item.id);
                       setShowMoreMenu(false);
