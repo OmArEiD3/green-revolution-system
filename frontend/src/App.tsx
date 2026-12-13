@@ -19,6 +19,7 @@ import { authApi, membersApi } from './api/client';
 export const App: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [apiUnavailable, setApiUnavailable] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Active Year and Month state (Defaults to Current Month: September 2026)
@@ -53,7 +54,10 @@ export const App: React.FC = () => {
           setUser(res.user);
         }
       })
-      .catch(console.error)
+      .catch((error) => {
+        if (error?.response?.status === 404) setApiUnavailable(true);
+        console.error(error);
+      })
       .finally(() => setAuthChecked(true));
   }, []);
 
@@ -109,7 +113,7 @@ export const App: React.FC = () => {
   }
 
   if (!user) {
-    return <LoginView onLoginSuccess={(loggedInUser) => setUser(loggedInUser)} />;
+    return <LoginView onLoginSuccess={(loggedInUser) => setUser(loggedInUser)} apiUnavailable={apiUnavailable} />;
   }
 
   return (
