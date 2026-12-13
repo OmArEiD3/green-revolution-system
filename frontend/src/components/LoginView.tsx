@@ -24,7 +24,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess, apiUnavail
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (apiUnavailable) {
-      setError('خادم النظام غير متصل بهذه المعاينة. لم يتم إرسال بيانات الدخول.');
+      setError('خادم النظام غير متصل بهذه المعاينة. لن تتمكن من تسجيل الدخول منها.');
       return;
     }
     if (!username.trim()) {
