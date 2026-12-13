@@ -150,6 +150,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Members */}
         <div
           onClick={() => onNavigateTab('members')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('members');
+            }
+          }}
           className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
@@ -174,6 +182,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Commercial Entities */}
         <div
           onClick={() => onNavigateTab('commercial')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('commercial');
+            }
+          }}
           className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
@@ -198,6 +214,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Collected */}
         <div
           onClick={() => onNavigateTab('collections')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('collections');
+            }
+          }}
           className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
@@ -222,6 +246,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Remaining Dues */}
         <div
           onClick={() => onNavigateTab('collections')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('collections');
+            }
+          }}
           className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-amber-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
@@ -246,6 +278,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Financial Net Balance */}
         <div
           onClick={() => onNavigateTab('financials')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('financials');
+            }
+          }}
           className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
@@ -283,6 +323,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
             <button
               onClick={() => onNavigateTab('collections')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onNavigateTab('collections');
+            }
+          }}
               className="text-xs text-emerald-700 hover:text-emerald-900 font-bold flex items-center gap-1"
             >
               <span>فتح التحصيل</span>
