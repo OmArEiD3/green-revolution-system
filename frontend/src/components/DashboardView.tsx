@@ -150,7 +150,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Members */}
         <div
           onClick={() => onNavigateTab('members')}
-          className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+          className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -174,7 +174,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Commercial Entities */}
         <div
           onClick={() => onNavigateTab('commercial')}
-          className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+          className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -198,7 +198,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Total Collected */}
         <div
           onClick={() => onNavigateTab('collections')}
-          className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+          className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -222,7 +222,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Remaining Dues */}
         <div
           onClick={() => onNavigateTab('collections')}
-          className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-amber-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+          className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-amber-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -246,7 +246,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Financial Net Balance */}
         <div
           onClick={() => onNavigateTab('financials')}
-          className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+          className="card-hover-effect bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:border-blue-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
         >
           <div>
             <div className="flex items-center justify-between mb-2">
