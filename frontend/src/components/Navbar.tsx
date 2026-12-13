@@ -266,7 +266,7 @@ export const BottomNav: React.FC<{
         </div>
       </nav>
 
-      {/* "More" Sheet Modal for Mobile */>
+      {/* "More" Sheet Modal for Mobile */}
       {showMoreMenu && (
         <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-fade-in" onClick={() => setShowMoreMenu(false)}>
           <div
