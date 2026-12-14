@@ -111,11 +111,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6 animate-slide-up">
       {/* Header & Main Actions */}
-      <div className="bg-white/95 backdrop-blur-md p-4 sm:p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4">
+      <div className="surface-3d p-4 sm:p-6 rounded-3xl space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 text-white flex items-center justify-center shadow-md shadow-emerald-900/20">
+              <div className="w-11 h-11 rounded-2xl icon-3d-emerald flex items-center justify-center shrink-0">
                 <FileSpreadsheet className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
@@ -139,7 +139,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <select
                 value={selectedStreetFilter}
                 onChange={(e) => setSelectedStreetFilter(e.target.value)}
-                className="px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold bg-slate-50/80 shadow-sm"
+                className="px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-bold bg-slate-50/80 shadow-xs"
               >
                 <option value="">كل الشوارع (1 إلى 20)</option>
                 {Array.from({ length: 20 }, (_, i) => i + 1).map((s) => (
@@ -152,7 +152,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
             <button
               onClick={handleExportExcel}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-900/20 transition-all active:scale-95"
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl btn-3d-primary text-white font-black text-xs sm:text-sm cursor-pointer"
               title="تصدير كشف شامل للشوارع السكنية والتجارية"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
@@ -162,10 +162,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
 
         {/* Tab Switcher: Residential vs Commercial */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 overflow-x-auto scrollbar-none">
           <button
             onClick={() => setActiveTab('RESIDENTIAL')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-2xl font-black text-xs sm:text-sm transition-all ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'RESIDENTIAL'
                 ? 'bg-emerald-700 text-white shadow-md shadow-emerald-900/20 ring-2 ring-emerald-600/30'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -177,7 +177,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           <button
             onClick={() => setActiveTab('COMMERCIAL')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-2xl font-black text-xs sm:text-sm transition-all ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'COMMERCIAL'
                 ? 'bg-emerald-700 text-white shadow-md shadow-emerald-900/20 ring-2 ring-emerald-600/30'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -305,38 +305,38 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <>
           {/* Residential KPI Overview Grid */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-center">
-            <div className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm">
+            <div className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl">
               <span className="text-xs text-slate-400 font-bold block flex items-center justify-center gap-1">
                 <Users className="w-3.5 h-3.5" />
                 إجمالي الأعضاء السكنيين
               </span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block">{totalResMembers}</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums">{totalResMembers}</span>
             </div>
-            <div className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm">
+            <div className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl">
               <span className="text-xs text-slate-400 font-bold block flex items-center justify-center gap-1">
                 <DollarSign className="w-3.5 h-3.5" />
                 المطلوب السكني الكلي
               </span>
-              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block">{totalResRequired.toFixed(2)} ج.م</span>
+              <span className="text-xl sm:text-2xl font-black text-slate-900 mt-1 block tabular-nums">{totalResRequired.toFixed(2)} ج.م</span>
             </div>
-            <div className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm">
+            <div className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl">
               <span className="text-xs text-emerald-700 font-bold block flex items-center justify-center gap-1">
                 <TrendingUp className="w-3.5 h-3.5" />
                 المحصل السكني
               </span>
-              <span className="text-xl sm:text-2xl font-black text-emerald-800 mt-1 block">{totalResPaid.toFixed(2)} ج.م</span>
+              <span className="text-xl sm:text-2xl font-black text-emerald-800 mt-1 block tabular-nums">{totalResPaid.toFixed(2)} ج.م</span>
             </div>
-            <div className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm">
+            <div className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl">
               <span className="text-xs text-amber-700 font-bold block flex items-center justify-center gap-1">
                 <Sparkles className="w-3.5 h-3.5" />
                 نسبة التحصيل السكني
               </span>
-              <span className="text-xl sm:text-2xl font-black text-amber-600 mt-1 block">{overallResPct}%</span>
+              <span className="text-xl sm:text-2xl font-black text-amber-600 mt-1 block tabular-nums">{overallResPct}%</span>
             </div>
           </div>
 
           {/* Street Comparison Table */}
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div className="surface-3d rounded-3xl overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h2 className="font-black text-slate-900 text-base">جدول مقارنة موقف الشوارع (1 إلى 20)</h2>
               <span className="text-xs text-slate-400 font-bold">اضغط على أي صف لفتح أعضاء الشارع</span>

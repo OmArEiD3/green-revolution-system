@@ -89,15 +89,15 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-5 animate-slide-up">
       {/* Header */}
-      <div className="bg-white/95 backdrop-blur-md p-4 sm:p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4">
+      <div className="surface-3d p-4 sm:p-6 rounded-3xl space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-700 text-white flex items-center justify-center shadow-md shadow-emerald-900/20">
+            <div className="flex items-center gap-2.5">
+              <div className="w-11 h-11 rounded-2xl icon-3d-teal flex items-center justify-center shrink-0">
                 <ReceiptText className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <h1 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2 flex-wrap">
                   <span>مركز إدارة وتوثيق الإيصالات</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
                     {selectedMonth !== '' ? `إيصالات شهر ${MONTH_NAMES[selectedMonth]} ${selectedYear}` : `عام ${selectedYear}`}
@@ -111,7 +111,7 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-black text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 shadow-sm">
+            <span className="text-xs font-black text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 rounded-2xl flex items-center gap-1.5 shadow-xs tabular-nums">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
               <span>{receipts.length} إيصال</span>
             </span>
@@ -119,7 +119,7 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
         </div>
 
         {/* Status Breakdown Ribbon */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 bg-slate-50/90 p-3 sm:p-4 rounded-2xl border border-slate-200/80 text-center">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 surface-3d-recessed p-3 sm:p-4 rounded-2xl text-center">
           <div className="p-1">
             <span className="text-[11px] sm:text-xs text-emerald-700 font-bold block">تم التسليم للعضو</span>
             <span className="font-black text-sm sm:text-xl text-emerald-800 mt-0.5 block">{deliveredCount}</span>
@@ -138,18 +138,18 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
       {/* Date & Search Filters Bar */}
       <div className="bg-white/95 backdrop-blur-md p-3.5 sm:p-4 rounded-3xl border border-slate-200/90 shadow-sm space-y-3">
         {/* Top row: Month & Year Selector */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 pb-2.5 border-b border-slate-100">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-2.5 border-b border-slate-100">
           <div className="flex items-center gap-1.5 text-xs font-black text-slate-700 shrink-0">
             <Calendar className="w-4 h-4 text-emerald-700" />
-            <span>فلترة التاريخ:</span>
+            <span className="hidden sm:inline">فلترة التاريخ:</span>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Month Filter */}
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value === '' ? '' : Number(e.target.value))}
-              className="px-3 py-1.5 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-950 rounded-xl border border-emerald-300 font-black text-xs outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500"
+              className="px-3 py-2 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-950 rounded-xl border border-emerald-300 font-black text-xs outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">جميع الشهور</option>
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
@@ -163,7 +163,7 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="px-3 py-1.5 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-950 rounded-xl border border-emerald-300 font-black text-xs outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500"
+              className="px-3 py-2 bg-emerald-50/60 hover:bg-emerald-50 text-emerald-950 rounded-xl border border-emerald-300 font-black text-xs outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500"
             >
               {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map((y) => (
                 <option key={y} value={y}>
@@ -179,13 +179,13 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
                 setSelectedYear(now.getFullYear());
                 setSelectedMonth(now.getMonth() + 1);
               }}
-              className="px-2.5 py-1.5 bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 rounded-xl font-bold text-xs transition-colors"
+              className="px-3 py-2 bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 rounded-xl font-bold text-xs whitespace-nowrap transition-colors active:scale-95 cursor-pointer"
             >
               الشهر الحالي
             </button>
             <button
               onClick={() => setSelectedMonth('')}
-              className={`px-2.5 py-1.5 rounded-xl font-bold text-xs transition-colors ${
+              className={`px-3 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-colors active:scale-95 cursor-pointer ${
                 selectedMonth === ''
                   ? 'bg-emerald-700 text-white'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -256,7 +256,7 @@ export const ReceiptsView: React.FC<ReceiptsViewProps> = ({
           {receipts.map((rc) => (
             <div
               key={rc.id}
-              className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm flex flex-col justify-between"
+              className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl flex flex-col justify-between"
             >
               <div>
                 {/* Receipt Month Prominent Header Badge */}

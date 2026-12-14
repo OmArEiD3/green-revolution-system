@@ -142,13 +142,13 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="space-y-4 sm:space-y-6 animate-slide-up">
       {/* Header */}
-      <div className="bg-white/95 backdrop-blur-md p-5 rounded-3xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-3d p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 text-white flex items-center justify-center shadow-md shadow-slate-900/20">
-            <SettingsIcon className="w-5 h-5 stroke-[2.5]" />
+          <div className="w-11 h-11 rounded-2xl icon-3d-slate flex items-center justify-center shrink-0">
+            <SettingsIcon className="w-5 h-5 stroke-[2.5] text-emerald-300" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
               <span>إعدادات النظام والنسخ الاحتياطي وسجل الرقابة</span>
             </h1>
             <p className="text-xs text-slate-500 mt-0.5 font-medium">
@@ -161,7 +161,7 @@ export const SettingsView: React.FC = () => {
       {/* System Status & Backup Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* System Info */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="surface-3d p-6 rounded-3xl space-y-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 text-emerald-800 font-black text-sm">
               <Shield className="w-5 h-5 text-emerald-600" />
@@ -204,7 +204,7 @@ export const SettingsView: React.FC = () => {
         </div>
 
         {/* Database Backup Strategy */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="surface-3d p-6 rounded-3xl space-y-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 text-blue-900 font-black text-sm">
               <Database className="w-5 h-5 text-blue-600" />
@@ -252,7 +252,7 @@ export const SettingsView: React.FC = () => {
       </div>
 
       {/* Account & Flexible Password Management Card */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-sm space-y-4">
+      <div className="surface-3d p-6 rounded-3xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2.5 text-emerald-900 font-black text-sm">
             <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
@@ -496,7 +496,7 @@ export const SettingsView: React.FC = () => {
       )}
 
       {/* Audit Log Table */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <div className="surface-3d rounded-3xl overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <History className="w-5 h-5 text-emerald-700" />

@@ -97,12 +97,13 @@ export const App: React.FC = () => {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-600 flex items-center justify-center text-2xl animate-bounce">
+      <div className="min-h-screen bg-[#021713] relative overflow-hidden flex items-center justify-center text-white">
+        <div className="absolute inset-0 bg-spatial-grid opacity-50 pointer-events-none" />
+        <div className="flex flex-col items-center gap-4 relative z-10">
+          <div className="w-16 h-16 rounded-3xl icon-3d-emerald flex items-center justify-center text-3xl animate-float-3d">
             🌱
           </div>
-          <span className="text-sm font-bold text-slate-300">جاري تحميل نظام الثورة الخضراء...</span>
+          <span className="text-sm font-bold text-emerald-200 tracking-wide">جاري تحميل نظام الثورة الخضراء...</span>
         </div>
       </div>
     );
@@ -113,7 +114,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100/70 flex flex-col text-slate-900 selection:bg-emerald-200">
+    <div className="min-h-screen flex flex-col text-slate-900 selection:bg-emerald-200">
       {/* Top Navbar */}
       <Navbar
         user={user}
@@ -130,7 +131,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3.5 sm:p-6 lg:p-8 mb-20 md:mb-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 pb-24 lg:pb-8">
         {activeTab === 'dashboard' && (
           <DashboardView
             key={`dash-${refreshKey}-${year}-${month}`}

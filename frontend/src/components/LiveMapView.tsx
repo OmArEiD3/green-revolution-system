@@ -758,13 +758,13 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
   };
 
   return (
-    <div className="relative w-full h-[calc(100vh-130px)] min-h-[550px] rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xl flex flex-col bg-slate-900 selection:bg-emerald-500">
+    <div className="relative w-full h-[calc(100dvh-165px)] sm:h-[calc(100vh-130px)] min-h-[480px] rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xl flex flex-col bg-slate-900 selection:bg-emerald-500">
       
       {/* Top Floating Control Bar */}
-      <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 right-2.5 sm:right-3 z-30 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
+      <div className="absolute top-2.5 sm:top-3 left-2.5 sm:left-3 right-2.5 sm:right-3 z-30 flex items-center justify-between gap-1.5 sm:gap-2 pointer-events-none">
         
         {/* Left Action Pills */}
-        <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 pointer-events-auto flex-nowrap sm:flex-wrap overflow-x-auto scrollbar-none py-0.5">
           {/* Drawer Toggle */}
           <button
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -1139,7 +1139,7 @@ export const LiveMapView: React.FC<LiveMapViewProps> = ({
                             : 'bg-rose-50 text-rose-700'
                         }`}
                       >
-                        ${isCommercial ? 'تجاري' : fin?.status === 'FULLY_PAID' ? 'مسدد' : fin?.status === 'PARTIAL' ? 'جزئي' : 'مستحق'}
+                        {isCommercial ? 'تجاري' : fin?.status === 'FULLY_PAID' ? 'مسدد' : fin?.status === 'PARTIAL' ? 'جزئي' : 'مستحق'}
                       </span>
                     </div>
 

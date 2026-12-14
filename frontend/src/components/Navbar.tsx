@@ -66,11 +66,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-2 sm:gap-3 cursor-pointer group shrink-0"
           >
             <div className="relative">
-              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-emerald-300 flex items-center justify-center shadow-lg shadow-emerald-950/60 border border-emerald-300/40 group-hover:scale-105 transition-transform duration-300">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl icon-3d-emerald flex items-center justify-center group-hover:scale-105 transition-transform duration-300">
                 <span className="text-xl sm:text-2xl drop-shadow">🌱</span>
               </div>
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-emerald-950 flex items-center justify-center">
-                <Sparkles className="w-2.5 h-2.5 text-emerald-950" />
+              <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full icon-3d-gold flex items-center justify-center">
+                <Sparkles className="w-2.5 h-2.5 text-slate-950" />
               </div>
             </div>
 
@@ -90,20 +90,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop & Tablet Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1 bg-emerald-950/60 p-1.5 rounded-2xl border border-emerald-800/70 shadow-inner overflow-x-auto max-w-[55vw] xl:max-w-none">
+          <nav className="hidden lg:flex items-center gap-1 bg-black/30 p-1.5 rounded-2xl border border-emerald-400/15 shadow-inner overflow-x-auto max-w-[55vw] xl:max-w-none">
             {navItems.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               const isDelivery = tab.id === 'delivery';
 
-              let activeClass = 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-950/50 scale-[1.02]';
+              let activeClass = 'btn-3d-primary text-white scale-[1.02]';
               if (isDelivery) {
-                activeClass = 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-950/60 ring-1 ring-blue-300/40 scale-[1.03]';
+                activeClass = 'bg-gradient-to-b from-amber-400 to-amber-600 text-slate-950 shadow-md shadow-amber-950/50 border border-amber-300/60 scale-[1.03]';
               }
 
-              let inactiveClass = 'text-emerald-200 hover:text-white hover:bg-emerald-900/40';
+              let inactiveClass = 'text-emerald-100/80 hover:text-white hover:bg-white/10';
               if (isDelivery) {
-                inactiveClass = 'text-blue-200 hover:text-white hover:bg-blue-900/40 border border-blue-400/20';
+                inactiveClass = 'text-amber-200 hover:text-amber-100 hover:bg-amber-500/15 border border-amber-400/25';
               }
 
               return (
@@ -114,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     isActive ? activeClass : inactiveClass
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'stroke-[2.5]' : ''} ${isDelivery && !isActive ? 'text-blue-300' : ''}`} />
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'stroke-[2.5]' : ''} ${isDelivery && !isActive ? 'text-amber-300' : ''}`} />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -195,29 +195,32 @@ export const BottomNav: React.FC<{
 
   const isMoreActive = secondaryTabs.some((t) => t.id === activeTab);
 
+  const handleMobileNav = (tabId: string) => {
+    setShowMoreMenu(false);
+    setActiveTab(tabId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <>
       {/* Mobile Bottom Navigation Bar */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-50 glass-bottom-nav shadow-2xl pb-safe">
-        <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2">
+        <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-1.5">
           {primaryTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => {
-                  setShowMoreMenu(false);
-                  setActiveTab(tab.id);
-                }}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all relative py-1 cursor-pointer ${
+                onClick={() => handleMobileNav(tab.id)}
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-90 relative py-1 cursor-pointer ${
                   isActive ? 'text-emerald-900 font-black' : 'text-slate-500 hover:text-slate-800 font-semibold'
                 }`}
               >
                 <div
-                  className={`p-1.5 rounded-xl transition-all duration-200 ${
+                  className={`p-2 rounded-2xl transition-all duration-200 ${
                     isActive
-                      ? 'bg-gradient-to-tr from-emerald-700 to-teal-600 text-white shadow-md shadow-emerald-700/30 scale-105 -translate-y-0.5'
+                      ? 'icon-3d-emerald scale-105 -translate-y-1'
                       : 'text-slate-500'
                   }`}
                 >
@@ -233,14 +236,14 @@ export const BottomNav: React.FC<{
           {/* "More" Tab Button */}
           <button
             onClick={() => setShowMoreMenu(!showMoreMenu)}
-            className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all relative py-1 cursor-pointer ${
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 transition-all active:scale-90 relative py-1 cursor-pointer ${
               isMoreActive || showMoreMenu ? 'text-emerald-900 font-black' : 'text-slate-500 hover:text-slate-800 font-semibold'
             }`}
           >
             <div
-              className={`p-1.5 rounded-xl transition-all duration-200 ${
+              className={`p-2 rounded-2xl transition-all duration-200 ${
                 isMoreActive || showMoreMenu
-                  ? 'bg-gradient-to-tr from-emerald-700 to-teal-600 text-white shadow-md shadow-emerald-700/30 scale-105 -translate-y-0.5'
+                  ? 'icon-3d-emerald scale-105 -translate-y-1'
                   : 'text-slate-500'
               }`}
             >
@@ -255,11 +258,15 @@ export const BottomNav: React.FC<{
 
       {/* "More" Sheet Modal for Mobile */}
       {showMoreMenu && (
-        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-black/60 backdrop-blur-xs animate-fade-in">
+        <div
+          onClick={() => setShowMoreMenu(false)}
+          className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end bg-slate-950/60 backdrop-blur-xs animate-fade-in"
+        >
           <div
-            className="w-full bg-white rounded-t-3xl p-5 shadow-2xl border-t border-slate-200 max-h-[80vh] overflow-y-auto animate-slide-up"
+            className="w-full bg-white rounded-t-3xl px-4 pt-3 pb-6 pb-safe shadow-2xl border-t border-slate-200 max-h-[84vh] overflow-y-auto animate-sheet-up"
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-3" />
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
@@ -269,7 +276,7 @@ export const BottomNav: React.FC<{
               </div>
               <button
                 onClick={() => setShowMoreMenu(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -283,11 +290,8 @@ export const BottomNav: React.FC<{
                 return (
                   <button
                     key={item.id}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setShowMoreMenu(false);
-                    }}
-                    className={`flex items-center gap-3 p-3.5 rounded-2xl border text-right transition-all cursor-pointer ${
+                    onClick={() => handleMobileNav(item.id)}
+                    className={`flex items-center gap-3 p-3.5 rounded-2xl border text-right transition-all active:scale-[0.98] cursor-pointer ${
                       isActive
                         ? isDelivery
                           ? 'bg-indigo-50 border-indigo-400 text-indigo-950 shadow-md ring-1 ring-indigo-400/40'
@@ -310,9 +314,9 @@ export const BottomNav: React.FC<{
                     >
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div>
-                      <div className="font-black text-xs text-slate-900">{item.label}</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">{item.desc}</div>
+                    <div className="min-w-0">
+                      <div className="font-black text-xs text-slate-900 truncate">{item.label}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">{item.desc}</div>
                     </div>
                   </button>
                 );

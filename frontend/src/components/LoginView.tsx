@@ -54,35 +54,37 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center p-4 sm:p-6 text-white relative overflow-hidden selection:bg-emerald-500 selection:text-black">
-      {/* Dynamic ambient glowing background */}
-      <div className="absolute top-1/4 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-[140px] pointer-events-none animate-pulse" />
-      <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-teal-500/20 rounded-full blur-[140px] pointer-events-none" />
+    <div className="min-h-screen bg-[#021713] flex flex-col justify-center items-center p-4 sm:p-6 text-white relative overflow-hidden selection:bg-emerald-400 selection:text-slate-950">
+      {/* Spatial 3D Architectural Grid & Ambient Aurora */}
+      <div className="absolute inset-0 bg-spatial-grid opacity-60 pointer-events-none" />
+      <div className="absolute -top-24 right-1/4 w-[28rem] h-[28rem] bg-emerald-500/20 rounded-full blur-[140px] pointer-events-none animate-pulse-glow" />
+      <div className="absolute -bottom-32 -left-20 w-[26rem] h-[26rem] bg-amber-500/12 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/3 w-72 h-72 bg-teal-400/10 rounded-full blur-[120px] pointer-events-none" />
 
-      <div className="max-w-md w-full bg-slate-900/90 border border-emerald-500/25 rounded-3xl p-6 sm:p-9 shadow-2xl backdrop-blur-2xl relative z-10 animate-slide-up">
-        {/* Brand Header */}
-        <div className="text-center space-y-3 mb-6">
-          <div className="relative inline-block">
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-emerald-400 mx-auto flex items-center justify-center text-4xl shadow-2xl shadow-emerald-500/40 border border-emerald-300/40 hover:scale-105 transition-transform">
-              🌱
+      <div className="max-w-md w-full hero-3d-obsidian rounded-[2rem] p-6 sm:p-9 relative z-10 animate-slide-up">
+        {/* Brand Header with 3D Floating Emblem */}
+        <div className="text-center space-y-3 mb-7">
+          <div className="relative inline-block animate-float-3d">
+            <div className="w-20 h-20 rounded-3xl icon-3d-emerald mx-auto flex items-center justify-center text-4xl">
+              <span className="drop-shadow-lg">🌱</span>
             </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-400 border-2 border-slate-900 flex items-center justify-center shadow">
-              <Sparkles className="w-4 h-4 text-slate-950" />
+            <div className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-2xl icon-3d-gold flex items-center justify-center shadow-lg">
+              <Sparkles className="w-4 h-4 text-slate-950 stroke-[2.5]" />
             </div>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mt-4 drop-shadow">
             منظومة الثورة الخضراء
           </h1>
-          <p className="text-xs text-emerald-400 font-bold uppercase tracking-wider">
+          <p className="text-xs text-emerald-300/90 font-bold tracking-wide">
             نظام الإدارة الميدانية والتحصيل الذكي (الشوارع 1 - 20)
           </p>
         </div>
 
-        {/* Quick Account Switcher Chips */}
+        {/* Quick Account Switcher 3D Chips */}
         <div className="mb-5">
-          <div className="text-[11px] font-bold text-slate-400 mb-2 text-right">اختيار الحساب السريع:</div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="text-[11px] font-bold text-slate-300/80 mb-2 text-right">اختيار الحساب السريع:</div>
+          <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-black/30 border border-white/10 shadow-inner">
             {quickRoles.map((role) => (
               <button
                 key={role.username}
@@ -91,10 +93,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
                   setUsername(role.username);
                   setError('');
                 }}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-black transition-all ${
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer active:scale-95 ${
                   username === role.username
-                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-md shadow-emerald-950'
-                    : 'bg-slate-800/60 border-slate-700/70 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                    ? 'bg-gradient-to-b from-emerald-500/35 to-emerald-600/20 border border-emerald-400/60 text-emerald-200 shadow-lg shadow-emerald-950/60'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/5 border border-transparent'
                 }`}
               >
                 <span>{role.icon}</span>
@@ -177,7 +179,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm shadow-xl shadow-emerald-900/50 transition-all duration-200 active:scale-98 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full mt-2 py-4 rounded-2xl btn-3d-primary text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Check className="w-4 h-4 stroke-[3]" />
             <span>{loading ? 'جاري التحقق والدخول...' : 'تسجيل الدخول للمنظومة'}</span>

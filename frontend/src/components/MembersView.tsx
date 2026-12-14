@@ -71,22 +71,24 @@ export const MembersView: React.FC<MembersViewProps> = ({
   return (
     <div className="space-y-4 animate-slide-up">
       {/* Header & Controls */}
-      <div className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="surface-3d p-4 sm:p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-              {isCommercial ? (
-                <Building2 className="w-6 h-6 text-emerald-700" />
-              ) : (
-                <Users className="w-6 h-6 text-emerald-700" />
-              )}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-black text-slate-900 flex items-center gap-2.5">
+              <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${isCommercial ? 'icon-3d-indigo' : 'icon-3d-emerald'}`}>
+                {isCommercial ? (
+                  <Building2 className="w-5 h-5" />
+                ) : (
+                  <Users className="w-5 h-5" />
+                )}
+              </div>
               <span>{isCommercial ? 'دليل الجهات التجارية' : 'دليل وسجل الأعضاء'}</span>
             </h1>
-            <span className="px-3 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black border border-emerald-200">
+            <span className="px-3 py-0.5 rounded-full bg-emerald-100/80 text-emerald-900 text-xs font-black border border-emerald-200 tabular-nums">
               {members.length} {isCommercial ? 'جهة تجارية' : 'عضو مسجل'}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 mt-1.5">
             {isCommercial
               ? 'المطوّرين، المكاتب، والشركات المسجلة بمنطقة الثورة الخضراء (منفصلين عن الأعضاء الأساسيين)'
               : 'البحث الفوري بالاسم أو رقم الموبايل أو الرقم القومي لجميع شوارع الثورة الخضراء'}
@@ -95,7 +97,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
 
         <button
           onClick={onOpenAddMember}
-          className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-900/20 active:scale-95 transition-all"
+          className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl btn-3d-primary text-white font-black text-xs sm:text-sm cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
           <span>{isCommercial ? '+ إضافة جهة تجارية' : '+ إضافة عضو جديد'}</span>
@@ -125,10 +127,10 @@ export const MembersView: React.FC<MembersViewProps> = ({
         </div>
 
         {/* Street Quick Filter Pills (Scrollable on Mobile) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-none snap-x">
           <button
             onClick={() => setStreetFilter('')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
               streetFilter === ''
                 ? 'bg-emerald-800 text-white shadow-sm'
                 : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
@@ -140,9 +142,9 @@ export const MembersView: React.FC<MembersViewProps> = ({
             <button
               key={s}
               onClick={() => setStreetFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                 streetFilter === s
-                  ? 'bg-emerald-700 text-white shadow-sm scale-105'
+                  ? 'bg-emerald-700 text-white shadow-sm'
                   : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
               }`}
             >
@@ -154,8 +156,10 @@ export const MembersView: React.FC<MembersViewProps> = ({
 
       {/* Members Cards Grid */}
       {loading ? (
-        <div className="text-center py-16 text-slate-400 text-sm bg-white rounded-3xl border border-slate-200">
-          جاري البحث وتحميل الأعضاء...
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-44 rounded-3xl skeleton-shimmer" />
+          ))}
         </div>
       ) : members.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300 p-8">
@@ -171,16 +175,16 @@ export const MembersView: React.FC<MembersViewProps> = ({
             <div
               key={m.id}
               onClick={() => onSelectMember(m.id)}
-              className="card-hover-effect bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-sm cursor-pointer group flex flex-col justify-between"
+              className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl cursor-pointer group flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <h3 className="font-black text-slate-900 text-base group-hover:text-emerald-800 transition-colors line-clamp-1">
                       {m.full_name}
                     </h3>
                     <div className="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
-                      <span className="font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200 text-xs">
+                      <span className="font-bold text-slate-700 bg-slate-100/80 px-2.5 py-0.5 rounded-lg border border-slate-200 text-xs">
                         شارع {m.street_number}
                       </span>
                       {isCommercial && (
@@ -192,7 +196,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="w-9 h-9 rounded-2xl bg-emerald-700 text-white font-black text-xs flex items-center justify-center shadow-md shrink-0">
+                  <div className={`w-10 h-10 rounded-2xl font-black text-xs flex items-center justify-center shrink-0 ${isCommercial ? 'icon-3d-indigo' : 'icon-3d-emerald'}`}>
                     {m.street_number}
                   </div>
                 </div>

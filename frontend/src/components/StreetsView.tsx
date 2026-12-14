@@ -34,19 +34,23 @@ export const StreetsView: React.FC<StreetsViewProps> = ({
   return (
     <div className="space-y-4 animate-slide-up">
       {/* Header */}
-      <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-            <MapPin className="w-6 h-6 text-emerald-700" />
-            <span>شوارع المنطقة (شارع 1 إلى 20)</span>
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            متابعة دقيقة لموقف التحصيل ونسب السداد لكل شارع لشهر {monthNames[month]} {year}
-          </p>
+      <div className="surface-3d p-4 sm:p-5 rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl icon-3d-emerald flex items-center justify-center shrink-0">
+            <MapPin className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-slate-900">
+              شوارع المنطقة (شارع 1 إلى 20)
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              متابعة دقيقة لموقف التحصيل ونسب السداد لكل شارع لشهر {monthNames[month]} {year}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+          <span className="text-xs font-black text-emerald-900 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl shadow-xs">
             20 شارع رئيسي
           </span>
         </div>
@@ -54,11 +58,13 @@ export const StreetsView: React.FC<StreetsViewProps> = ({
 
       {/* Street Cards Grid */}
       {loading ? (
-        <div className="text-center py-16 text-slate-400 text-sm bg-white rounded-3xl border border-slate-200">
-          جاري تحميل بيانات الشوارع...
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-48 rounded-3xl skeleton-shimmer" />
+          ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
           {streets.map((st) => {
             const req = Number(st.required_amount);
             const paid = Number(st.paid_amount);
@@ -68,12 +74,12 @@ export const StreetsView: React.FC<StreetsViewProps> = ({
               <div
                 key={st.street_number}
                 onClick={() => onSelectStreet(st.street_number)}
-                className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-500/50 transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+                className="surface-3d surface-3d-hover p-4 sm:p-5 rounded-3xl cursor-pointer group flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                  <div className="flex items-center justify-between border-b border-slate-200/70 pb-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-700 to-teal-500 text-white flex items-center justify-center font-black text-lg shadow-md border border-emerald-400/30">
+                      <div className="w-12 h-12 rounded-2xl icon-3d-emerald flex items-center justify-center font-black text-lg tabular-nums">
                         {st.street_number}
                       </div>
                       <div>
@@ -87,13 +93,13 @@ export const StreetsView: React.FC<StreetsViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="w-8 h-8 rounded-xl bg-slate-50 text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-700 flex items-center justify-center transition-colors">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100/80 text-slate-400 group-hover:bg-emerald-50 group-hover:text-emerald-700 flex items-center justify-center transition-colors">
                       <ChevronLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
                     </div>
                   </div>
 
                   {/* Financial Metrics */}
-                  <div className="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl text-center text-xs mb-3">
+                  <div className="grid grid-cols-3 gap-2 surface-3d-recessed p-3 rounded-2xl text-center text-xs mb-3">
                     <div>
                       <span className="text-[10px] text-slate-400 block font-semibold">المطلوب</span>
                       <span className="font-black text-slate-800 text-xs mt-0.5 block">{st.required_amount}</span>

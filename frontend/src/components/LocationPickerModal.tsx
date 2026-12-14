@@ -359,8 +359,14 @@ export const LocationPickerModal: React.FC<LocationPickerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white w-full max-w-4xl h-[92vh] sm:h-[88vh] max-h-[820px] rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-4xl h-[94dvh] sm:h-[88vh] max-h-[840px] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 animate-sheet-up sm:animate-slide-up pb-safe sm:pb-0"
+      >
         
         {/* Header */}
         <div

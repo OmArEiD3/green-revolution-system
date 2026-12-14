@@ -682,17 +682,18 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
         </div>
       )}
 
-      {/* TOP EXECUTIVE DASHBOARD CARD */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 rounded-3xl p-5 sm:p-7 text-white shadow-xl border border-slate-700/80 relative overflow-hidden">
-        {/* Subtle decorative glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* TOP 3D EXECUTIVE DASHBOARD CARD */}
+      <div className="hero-3d-obsidian rounded-[2rem] p-5 sm:p-7 text-white relative overflow-hidden">
+        {/* Subtle 3D spatial grid & decorative glow */}
+        <div className="absolute inset-0 bg-spatial-grid opacity-50 pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 space-y-5">
           {/* Header Row */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-700/60 pb-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-5">
             <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300">
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-2xl icon-3d-emerald shrink-0">
                   <Truck className="w-6 h-6" />
                 </div>
                 <div>
@@ -710,11 +711,11 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
             </div>
 
             {/* Quick Action Buttons Bar */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 lg:pb-0 lg:flex-wrap">
               {/* Auto Fill */}
               <button
                 onClick={() => setIsBulkAddOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-md shadow-emerald-700/20 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-md shadow-emerald-700/20 transition-all cursor-pointer active:scale-95"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>تعبئة تلقائية</span>
@@ -726,7 +727,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                   loadAllMembers();
                   setIsAddMemberOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-xs font-black shadow-md shadow-indigo-600/30 border border-indigo-400/40 ring-2 ring-indigo-400/20 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-xs font-black shadow-md shadow-indigo-600/30 border border-indigo-400/40 ring-2 ring-indigo-400/20 transition-all cursor-pointer active:scale-95"
               >
                 <UserPlus className="w-4 h-4 stroke-[2.5]" />
                 <span>إضافة عضو لخط السير</span>
@@ -735,7 +736,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
               {/* Auto Merge by Guard - Distinct Amber Styling */}
               <button
                 onClick={handleOpenAutoMergeModal}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-amber-600/20 border border-amber-400/40 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-amber-600/20 border border-amber-400/40 transition-all cursor-pointer active:scale-95"
               >
                 <GitMerge className="w-4 h-4 stroke-[2.5]" />
                 <span>دمج بالغفير</span>
@@ -746,7 +747,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                 onClick={() => setIsSaveTemplateOpen(true)}
                 disabled={stops.length === 0}
                 title="حفظ هذا الترتيب كخط سير قياسي أو خط سير للمعدات"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition-all cursor-pointer active:scale-95"
               >
                 <BookmarkCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>حفظ الترتيب</span>
@@ -758,7 +759,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                   loadTemplates();
                   setIsApplyTemplateOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition-all cursor-pointer active:scale-95"
               >
                 <FolderDown className="w-3.5 h-3.5 text-slate-300" />
                 <span>استيراد ترتيب</span>
@@ -768,7 +769,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
               <button
                 onClick={() => setIsPrintSheetOpen(true)}
                 disabled={stops.length === 0}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-700/80 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-sm"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-700/80 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-sm"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>طباعة الكشف</span>
@@ -779,7 +780,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                 onClick={() => setIsClearRouteConfirmOpen(true)}
                 disabled={stops.length === 0}
                 title="حذف جميع الأعضاء والمحطات المضافة لخط سير هذا الشهر ككل"
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-rose-700 to-red-700 hover:from-rose-600 hover:to-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black shadow-md shadow-rose-900/20 border border-rose-500/40 transition-all cursor-pointer active:scale-95"
+                className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-rose-700 to-red-700 hover:from-rose-600 hover:to-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black shadow-md shadow-rose-900/20 border border-rose-500/40 transition-all cursor-pointer active:scale-95"
               >
                 <Trash2 className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>تفريغ خط السير</span>
@@ -1290,7 +1291,7 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
                       <button
                         onClick={() => handleDeliver(stop)}
                         disabled={actionLoading}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white text-xs font-black shadow-sm transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl btn-3d-primary text-white text-xs font-black cursor-pointer"
                       >
                         <Check className="w-4 h-4 stroke-[3]" />
                         <span>تسليم</span>
@@ -1443,8 +1444,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 1. Bulk Add Modal - High-Contrast Eye-Friendly Design */}
       {isBulkAddOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border-2 border-emerald-500/40 animate-scale-up max-h-[92vh] flex flex-col overflow-hidden">
+        <div
+          onClick={() => setIsBulkAddOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl border-2 border-emerald-500/40 animate-sheet-up sm:animate-scale-up max-h-[92vh] flex flex-col overflow-hidden pb-safe sm:pb-0"
+          >
             {/* Header */}
             <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-teal-700 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
               <div className="flex items-center gap-3">
@@ -1610,8 +1617,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 2. Add Single Member Modal - Completely Upgraded High-Contrast Design */}
       {isAddMemberOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full shadow-2xl border-2 border-indigo-500/40 animate-scale-up max-h-[92vh] flex flex-col overflow-hidden">
+        <div
+          onClick={() => setIsAddMemberOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-xl w-full shadow-2xl border-2 border-indigo-500/40 animate-sheet-up sm:animate-scale-up max-h-[92vh] flex flex-col overflow-hidden pb-safe sm:pb-0"
+          >
             {/* Modal Header - Distinct Vibrant Indigo Gradient */}
             <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
               <div className="flex items-center gap-3">
@@ -1911,8 +1924,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 3. Auto Merge Guard Preview & Confirm Modal - High Contrast Eye-Friendly */}
       {isAutoMergeOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full shadow-2xl border-2 border-teal-500/40 animate-scale-up max-h-[90vh] flex flex-col overflow-hidden">
+        <div
+          onClick={() => setIsAutoMergeOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-xl w-full shadow-2xl border-2 border-teal-500/40 animate-sheet-up sm:animate-scale-up max-h-[90vh] flex flex-col overflow-hidden pb-safe sm:pb-0"
+          >
             {/* Header */}
             <div className="bg-gradient-to-r from-teal-700 via-cyan-700 to-cyan-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
               <div className="flex items-center gap-3">
@@ -2026,8 +2045,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 4. Manual Merge Selection Modal - With Instant Search & Eye-Friendly Colors */}
       {mergeTargetStop && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full shadow-2xl border-2 border-indigo-500/40 animate-scale-up max-h-[90vh] flex flex-col overflow-hidden">
+        <div
+          onClick={() => setMergeTargetStop(null)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-lg w-full shadow-2xl border-2 border-indigo-500/40 animate-sheet-up sm:animate-scale-up max-h-[90vh] flex flex-col overflow-hidden pb-safe sm:pb-0"
+          >
             {/* Header */}
             <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-blue-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
               <div className="flex items-center gap-3">
@@ -2182,8 +2207,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 5. Clear Entire Route Confirmation Modal */}
       {isClearRouteConfirmOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full shadow-2xl border-2 border-rose-500/40 animate-scale-up overflow-hidden">
+        <div
+          onClick={() => setIsClearRouteConfirmOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full shadow-2xl border-2 border-rose-500/40 animate-sheet-up sm:animate-scale-up overflow-hidden pb-safe sm:pb-0"
+          >
             {/* Header */}
             <div className="bg-gradient-to-r from-rose-700 via-red-700 to-red-800 text-white p-4 sm:p-5 flex items-center justify-between shrink-0 shadow-md">
               <div className="flex items-center gap-3">
@@ -2246,8 +2277,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 5. Group Delivery Confirmation Modal */}
       {confirmGroupDeliverStop && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-scale-up">
+        <div
+          onClick={() => setConfirmGroupDeliverStop(null)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 pb-safe sm:pb-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-sheet-up sm:animate-scale-up"
+          >
             <div className="flex items-center gap-3 text-emerald-600">
               <div className="p-2.5 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300">
                 <CheckCircle2 className="w-6 h-6" />
@@ -2444,8 +2481,14 @@ export const DeliveryView: React.FC<DeliveryViewProps> = ({ year, month, onSelec
 
       {/* 9. Apply Template / Clone Previous Month Modal */}
       {isApplyTemplateOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-scale-up">
+        <div
+          onClick={() => setIsApplyTemplateOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 pb-safe sm:pb-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4 animate-sheet-up sm:animate-scale-up"
+          >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <FolderDown className="w-5 h-5 text-emerald-600" />

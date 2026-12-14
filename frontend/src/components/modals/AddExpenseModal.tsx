@@ -58,8 +58,15 @@ export const AddExpenseModal: React.FC<ModalBaseProps> = ({ isOpen, onClose, onS
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-fade-in">
-      <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-7 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto animate-slide-up">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-md animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-7 pb-safe shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto animate-sheet-up sm:animate-slide-up"
+      >
+        <div className="sm:hidden w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-3" />
         <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
           <div className="flex items-center gap-2.5 text-slate-900 font-black text-lg">
             <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center">
@@ -158,7 +165,7 @@ export const AddExpenseModal: React.FC<ModalBaseProps> = ({ isOpen, onClose, onS
             <button
               type="submit"
               disabled={loading}
-              className="px-6 py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-black text-xs sm:text-sm shadow-md flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-2xl btn-3d-dark text-white font-black text-xs sm:text-sm flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <Check className="w-4 h-4 stroke-[3]" />
               <span>{loading ? 'جاري الحفظ...' : 'حفظ المصروف'}</span>
